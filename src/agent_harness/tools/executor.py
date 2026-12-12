@@ -1,0 +1,112 @@
+import asyncio
+from copy import deepcopy
+from dataclasses import replace
+from math import isfinite
+
+from agent_harness.core.messages import TextBlock, ToolCallBlock
+from agent_harness.hooks import ToolCallDecision
+
+from .context import ToolContext
+from .errors import ToolExecutionError, ToolTimeoutError, ToolValidationError
+from .permissions import PermissionDecision, PermissionPolicy
+from .registry import ActiveToolSet
+from .result import ToolResult, normalize_result
+from .validation import argument_snapshot
+
+
+def _failure(code: str, message: str) -> ToolResult:
+    return ToolResult(
+        content=[TextBlock(text=message)], details={"error_code": code}, is_error=True
+    )
+
+
+class ToolExecutor:
+    def __init__(self, permission_policy: PermissionPolicy | None = None):
+        self.permission_policy = permission_policy
+
+    async def execute(
+        self,
+        tool_call: ToolCallBlock,
+        active_tools: ActiveToolSet,
+        context: ToolContext,
+        *,
+        timeout: float | None = None,
+        before_tool=None,
+    ) -> ToolResult:
+        if not isinstance(active_tools, ActiveToolSet):
+            raise TypeError("Expected an ActiveToolSet snapshot.")
+        if timeout is not None and (
+            type(timeout) not in (int, float) or not isfinite(timeout) or timeout <= 0
+        ):
+            raise ValueError("timeout must be a finite positive number.")
+        call = tool_call.model_copy(deep=True)
+        if not active_tools.contains(call.name):
+            return _failure("tool_not_available", "Tool is not enabled.")
+        tool = active_tools.get(call.name)
+        if call.arguments is None:
+            return _failure("invalid_json_arguments", "Expected a parsed JSON object.")
+        if tool.context_name in call.arguments:
+            return _failure("invalid_arguments", "A runtime parameter was supplied.")
+        try:
+            arguments = tool.validator.validate(call.arguments)
+        except ToolValidationError as exc:
+            return _failure("invalid_arguments", str(exc))
+        task = asyncio.current_task()
+        initial_cancellations = task.cancelling()
+        forced = False
+        if before_tool:
+            control = await before_tool(call, argument_snapshot(arguments))
+            if control is not None:
+                if control.decision is ToolCallDecision.BLOCK:
+                    return _failure(
+                        "hook_blocked",
+                        f"Tool not executed. Blocked by hook: {control.reason}",
+                    )
+                forced = True
+                context = replace(context, required_approval=control.reason)
+        if self.permission_policy is not None:
+            try:
+                decision = await self.permission_policy.check(
+                    call, deepcopy(arguments), deepcopy(context)
+                )
+            except Exception:
+                raise ToolExecutionError("Permission policy failed.") from None
+            if task.cancelling() > initial_cancellations:
+                raise asyncio.CancelledError
+            if (
+                not isinstance(decision, PermissionDecision)
+                or type(decision.allowed) is not bool
+                or (
+                    decision.reason is not None and not isinstance(decision.reason, str)
+                )
+            ):
+                raise ToolExecutionError("Invalid permission decision.")
+            if not decision.allowed:
+                return _failure(
+                    "permission_denied",
+                    decision.public_reason or "Permission denied for this operation.",
+                )
+            context = replace(context, approved_state=decision.approved_state)
+
+        if forced and (
+            self.permission_policy is None or decision.user_approved is not True
+        ):
+            return _failure(
+                "permission_denied",
+                "Hook requires explicit user approval. No confirmation received.",
+            )
+        deadline = asyncio.timeout(timeout)
+        if context.on_handler_start:
+            context.on_handler_start()
+        try:
+            async with deadline:
+                value = await tool.handler(arguments, context)
+        except TimeoutError:
+            if deadline.expired():
+                raise ToolTimeoutError("Tool deadline expired.") from None
+            raise
+        if task.cancelling() > initial_cancellations:
+            raise asyncio.CancelledError
+        if deadline.expired():
+            raise ToolTimeoutError("Tool deadline expired.")
+        return normalize_result(value)

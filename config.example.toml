@@ -1,0 +1,50 @@
+[defaults]
+model = "qwen"
+max_turns = 20
+permission_mode = "ask"
+
+[defaults.request_options]
+timeout = 60
+max_retries = 0
+
+[providers.dashscope]
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+api_protocol = "openai-completions"
+api_key_env = "DASHSCOPE_API_KEY"
+stream_usage = true
+
+[models.qwen]
+id = "qwen-plus"
+provider = "dashscope"
+supports_tools = true
+disable_thinking = true
+
+[providers.openai]
+base_url = "https://api.openai.com/v1"
+api_protocol = "openai-completions"
+api_key_env = "OPENAI_API_KEY"
+stream_usage = true
+
+[models.official]
+id = "gpt-4o-mini"
+provider = "openai"
+supports_tools = true
+
+[providers.custom]
+base_url = "https://your-api.example.com/v1"
+api_protocol = "openai-completions"
+api_key_env = "CUSTOM_API_KEY"
+
+[models.custom-model]
+id = "your-model-id"
+provider = "custom"
+
+[providers.openai_responses]
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+api_protocol = "openai-responses"
+
+[models.sol]
+provider = "openai_responses"
+id = "gpt-6.2-sol"
+supports_tools = true

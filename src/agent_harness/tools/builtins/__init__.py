@@ -1,0 +1,255 @@
+import asyncio
+import json
+from concurrent.futures import Future
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from agent_harness.skills.registry import LoadSkillArgs
+from agent_harness.tools import PermissionDecision, ToolContext, ToolRegistry, tool
+from agent_harness.tools.validation import argument_snapshot
+
+from .files import (
+    MAX_BYTES,
+    MAX_FILE,
+    Workspace,
+    apply_change,
+    prepare,
+    read_file,
+    result,
+)
+from .shell import SHELL, executable, execute
+
+PermissionMode = Literal["read-only", "ask", "auto-approve"]
+PathArg = Annotated[str, Field(min_length=1, max_length=4096)]
+FileText = Annotated[str, Field(max_length=MAX_FILE)]
+Command = Annotated[str, Field(min_length=1, max_length=16384)]
+Timeout = Annotated[float, Field(gt=0, le=120, allow_inf_nan=False)]
+
+
+class Builtins:
+    def __init__(self, root, *, protected=(), mode="ask", broker=None, excluded_env=()):
+        self.workspace = Workspace(root, protected)
+        self.mode = mode
+        self.broker = broker
+        self.secrets = set()
+        self.excluded_env = {k.upper() for k in excluded_env}
+        self.registry = ToolRegistry()
+        self.extension_tools = frozenset()
+
+        @tool
+        def read(
+            path: PathArg,
+            offset: Annotated[int, Field(ge=1)] = 1,
+            limit: Annotated[int, Field(ge=1)] = 2000,
+        ):
+            """Read actual UTF-8 workspace file contents with 1-based line numbers; paginate with offset."""
+            try:
+                response = read_file(self.workspace, path, offset, limit)
+                response.content[0].text = self.redact(response.content[0].text)
+                if len(response.content[0].text.encode()) > MAX_BYTES:
+                    return result(
+                        "Redacted output exceeds limit; request fewer lines.",
+                        truncated=True,
+                    )
+                return response
+            except (ValueError, OSError) as exc:
+                return self.failure(exc)
+
+        def change(name, args, context, begin_commit):
+            try:
+                plan = prepare(self.workspace, name, args)
+                if context.approved_state != (plan.path, plan.stamp):
+                    return result(
+                        "Approval absent or file changed since review.", error=True
+                    )
+                response = apply_change(self.workspace, plan, begin_commit)
+                response.details["diff"] = self.redact(plan.diff)
+                return response
+            except (ValueError, OSError) as exc:
+                return self.failure(exc)
+
+        async def run_change(name, args, context):
+            loop = asyncio.get_running_loop()
+            owner = asyncio.current_task()
+
+            def begin_commit():
+                # Serialize the decision with cancel() on the owning event loop.
+                decision = Future()
+
+                def decide():
+                    decision.set_result(not owner.cancelling())
+
+                loop.call_soon_threadsafe(decide)
+                return decision.result()
+
+            worker = asyncio.create_task(
+                asyncio.to_thread(change, name, args, context, begin_commit)
+            )
+            try:
+                return await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                while not worker.done():
+                    try:
+                        await asyncio.wait({worker})
+                    except asyncio.CancelledError:
+                        continue
+                if not worker.cancelled():
+                    worker.exception()
+                raise
+
+        @tool
+        async def write(path: PathArg, content: FileText, context: ToolContext):
+            """Create or explicitly overwrite a complete UTF-8 file; use edit for local changes."""
+            return await run_change("write", dict(path=path, content=content), context)
+
+        @tool
+        async def edit(
+            path: PathArg, old_text: FileText, new_text: FileText, context: ToolContext
+        ):
+            """Replace one unique exact text match in an existing workspace file. Read it first."""
+            return await run_change(
+                "edit", dict(path=path, old_text=old_text, new_text=new_text), context
+            )
+
+        @tool(
+            name=SHELL,
+            description=f"Execute a non-interactive {SHELL} command in the working directory. No OS sandbox. Interpreter: {executable(self.workspace.root) or 'unavailable'}.",
+        )
+        async def shell(command: Command, context: ToolContext, timeout: Timeout = 60):
+            if context.approved_state != (SHELL, command):
+                return result("Shell approval missing.", error=True)
+            return await execute(
+                command,
+                timeout,
+                self.workspace.root,
+                context.on_output,
+                self.secrets,
+                self.excluded_env,
+            )
+
+        for item in (read, write, edit, shell):
+            self.registry.register(item)
+
+    def active(self):
+        names = ["read"] if self.mode == "read-only" else self.registry.list_names()
+        if self.mode == "read-only" and self.registry.contains("load_skill"):
+            names.append("load_skill")
+        return self.registry.select(names)
+
+    def description(self):
+        text = f"Permission: {self.mode} | cwd: {self.workspace.root} | tools: {', '.join(self.active().list_names())}"
+        if self.mode == "auto-approve":
+            text += "\nTrusted workspaces only: changes and shell commands run without confirmation. Shell has current-user access outside the workspace; no OS sandbox."
+        if self.extension_tools and self.mode != "read-only":
+            text += "\nExtension tools: " + ", ".join(sorted(self.extension_tools))
+        return text
+
+    def redact(self, text):
+        for key in self.secrets:
+            text = text.replace(key, "[REDACTED]")
+        return text
+
+    def failure(self, exc):
+        message = exc.strerror if isinstance(exc, OSError) else str(exc)
+        return result(self.redact(message or "File operation failed."), error=True)
+
+    async def check(self, call, validated_args, context):
+        name = call.name
+        if context.cwd.resolve() != self.workspace.root:
+            return PermissionDecision(False)
+        if name == "load_skill" and (
+            name in self.extension_tools or type(validated_args) is not LoadSkillArgs
+        ):
+            return PermissionDecision(False)
+        extension = name in self.extension_tools
+        if not extension and not self.registry.contains(name):
+            return PermissionDecision(False)
+        forced = context.required_approval
+        readonly = name in ("read", "load_skill")
+        if readonly and not forced:
+            return PermissionDecision(True)
+        if not readonly and self.mode not in ("ask", "auto-approve"):
+            return PermissionDecision(False)
+        ask = self.mode == "ask" or bool(forced)
+        args = call.arguments if extension else validated_args.model_dump()
+        if name == "load_skill":
+            operation = "load registered skill instructions"
+            state = None
+            preview = json.dumps(args, ensure_ascii=True)
+        elif name == "read":
+            try:
+                self.workspace.path(args["path"])
+            except (ValueError, OSError) as exc:
+                return PermissionDecision(
+                    False, public_reason=self.failure(exc).content[0].text
+                )
+            operation = "read file"
+            state = None
+            preview = json.dumps(args, ensure_ascii=True)
+        elif extension:
+            operation = "execute trusted Python extension (current user privileges)"
+            if forced:
+                args = argument_snapshot(validated_args)
+            try:
+                preview = json.dumps(args, ensure_ascii=True, allow_nan=False)
+            except (TypeError, ValueError):
+                return PermissionDecision(
+                    False, public_reason="Cannot preview validated arguments safely."
+                )
+            if any(key in json.dumps(args, ensure_ascii=False) for key in self.secrets):
+                return PermissionDecision(False)
+            state = None
+        elif name == SHELL:
+            operation = "execute shell (current user privileges)"
+            preview = json.dumps(args, ensure_ascii=True)
+            state = (SHELL, args["command"])
+        else:
+            try:
+                plan = await asyncio.to_thread(prepare, self.workspace, name, args)
+            except (ValueError, OSError) as exc:
+                return PermissionDecision(
+                    False, public_reason=self.failure(exc).content[0].text
+                )
+            operation = plan.operation
+            preview = json.dumps({"target": str(plan.path), **args}, ensure_ascii=True)
+            state = (plan.path, plan.stamp)
+            if ask:
+                preview += "\nDiff: " + json.dumps(
+                    self.redact(plan.diff), ensure_ascii=True
+                )
+        if any(
+            key in value
+            for value in args.values()
+            if isinstance(value, str)
+            for key in self.secrets
+        ):
+            return PermissionDecision(
+                False, "Operation includes a configured credential."
+            )
+        if ask:
+            if forced:
+                operation += " | Hook approval required: " + self.redact(forced)
+            if not self.broker or not context.on_approval:
+                return PermissionDecision(
+                    False,
+                    public_reason="Hook requires interactive approval."
+                    if forced
+                    else "Interactive approval required.",
+                )
+            if len(preview.encode()) > MAX_BYTES:
+                return PermissionDecision(
+                    False,
+                    public_reason="Change too large to review; request a smaller edit.",
+                )
+            allowed = await self.broker.request(
+                call.id,
+                name,
+                self.workspace.root,
+                operation,
+                self.redact(preview),
+                context.on_approval,
+            )
+            if allowed is not True:
+                return PermissionDecision(False)
+        return PermissionDecision(True, approved_state=state, user_approved=ask)

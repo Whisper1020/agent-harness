@@ -1,0 +1,23 @@
+# 开发路线图
+
+每个阶段仅实现该阶段所需的最小能力。
+
+| 阶段 | 交付目标 | 状态 |
+| --- | --- | --- |
+| 1. Project Setup | 建立包结构、可编辑安装、开发配置及导入测试 | 已实现 |
+| 2. Message System | 四类消息、内容块、单条消息校验与 JSON 往返 | 已实现 |
+| 3. Model Provider | 异步流式模型接口、配置与认证、OpenAI Chat Completions 适配、工具交互示例 | 已实现，OpenAI 官方文本与两轮乘法已实测 |
+| 4. Tool System | 三种定义入口、启用快照、参数校验、权限检查、单次执行与结果消息转换 | 已实现，官方接口乘法回传已实测 |
+| 5. Agent Runtime 与 Agent Loop | 多轮流式推理、串行调度、跨 Run 状态、取消、中断恢复及同步进度反馈 | 已实现，五组 OpenAI 官方端到端验收通过 |
+| 6. Event System 与交互控制 | 实例订阅、Steering 与 Follow-up、安全边界消费和未处理输入快照 | 已实现 |
+| 7. CLI / TUI | 单次任务、非全屏终端对话、事件展示、交互控制及显式恢复 | 已实现，已验证 Windows 伪终端和 OpenAI 官方模型 |
+| 8. Built-in Tools | 文件读取、写入和精确编辑，平台 Shell，单次审批、权限模式与实时输出 | 已实现，已用 Windows PowerShell 和 OpenAI 官方模型验证修复、测试、新建文件及拒绝路径 |
+| 8.1 OpenAI Responses | 本地历史回放、流式函数调用与加密推理项保存 | 已实现，Sol 工具链、跨 Run 及修复临时项目已实测 |
+| 9. Session Management | 本地 JSONL 单写者会话树、可靠提交、跨进程恢复及分支 | 已实现，Sol Responses 和 Chat Completions 已跨进程验证 |
+| 10.1 History & Runtime Refactoring | 分离原始历史、有效历史、运行记录与恢复依据 | 已实现 |
+| 10.2 Context Management | 候选上下文预算、结构化摘要、安全压缩与跨分支恢复 | 已实现 |
+| 10.3 History Storage & Memory Optimization | JSONL 字节索引、可靠发布、按需投影、分支摘要链、流式 Fork 与长会话树展示验收 | 已实现 |
+| Phase 1–10 跨模块稳定性修正 | 绑定写入限制、存储检查、模型兼容性与调用统计、JSON 有限数值及增量前缀摘要 | 已实现 |
+| 11.1 Extension Infrastructure | 可信 Python 文件与 SDK 工厂、扩展工具、事件订阅、应用命令、绑定和清理 | 已实现，离线验收 |
+| 11.2 Hook System | 运行检查、工具限制与强制审批、候选上下文转换、摘要指导 | 已实现，离线测试及官方 Responses 工具允许和拒绝路径已验证 |
+| 11.3 Skill System | 可信发现、按需加载、显式任务、技能快照与批次压缩保护 | 已实现，动态目录与快照边界已复测。官方 Responses 四组对照通过，唯一技能组首次 model_error 后复测通过 |

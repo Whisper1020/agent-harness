@@ -13,7 +13,11 @@ dependencies = ["PyYAML>=6.0.2,<7", "pydantic>=2.5,<3", "openai>=2,<3", "python-
 [project.scripts]
 agent-harness = "agent_harness.cli.main:main"
 
+[tool.setuptools.package-data]
+"agent_harness.tui" = ["*.tcss"]
+
 [project.optional-dependencies]
+tui = ["textual==8.2.8"]
 dev = ["pytest>=8", "ruff>=0.6", "pytest-asyncio>=1,<2"]
 
 [tool.setuptools.packages.find]

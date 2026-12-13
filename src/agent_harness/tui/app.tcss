@@ -1,0 +1,104 @@
+Screen {
+    background: #151616;
+    color: #dededb;
+}
+#status {
+    height: 1;
+    padding: 0 2;
+    color: #999c9d;
+}
+#usage { width: auto; }
+#transcript { height: auto; }
+#header { margin: 1 0 1 1; }
+#header.compact { margin: 1 0 1 1; }
+#tip { margin: 0 0 1 1; }
+#state { width: 1fr; text-wrap: nowrap; text-overflow: ellipsis; }
+.note { padding: 0 1; margin-bottom: 1; }
+#hint { width: auto; margin-right: 4; }
+#hint { text-wrap: nowrap; text-overflow: ellipsis; }
+#feed {
+    height: auto;
+    max-height: 100%;
+    padding: 0 2;
+    scrollbar-size: 1 1;
+    scrollbar-background: #151616;
+    scrollbar-color: #303332;
+    scrollbar-color-hover: #565b59;
+}
+#feed:focus { border: none; }
+.user {
+    background: #242525;
+    padding: 1;
+    margin: 0 0 1 0;
+}
+Markdown { background: transparent; padding: 0 1; margin: 0; }
+Markdown MarkdownH2 {
+    border: none;
+    color: #edece7;
+    text-style: bold;
+    padding: 0;
+    margin: 1 0;
+}
+Markdown MarkdownFence { margin: 0 0 1 0; padding: 0 1; background: #1e2021; }
+Markdown MarkdownTable { margin: 0 0 1 0; padding: 0; }
+Markdown .markdown--code_inline { background: #292a2a; color: #e4b899; }
+ToolRow { border: none; padding: 0; background: transparent; margin: 0; }
+ToolRow.-collapsed { height: 1; }
+ToolRow CollapsibleTitle { padding: 0 1; height: 1; color: #c6c7c5; text-style: none; text-wrap: nowrap; text-overflow: ellipsis; }
+ToolRow Contents { padding: 0 2; background: #1d1e1e; }
+ToolRow RichLog { height: 5; background: #1d1e1e; color: #bbc6ce; scrollbar-size: 1 1; }
+#menu {
+    display: none;
+    background: #1c1d1d;
+    color: #bdc6d5;
+    height: auto;
+    max-height: 7;
+    margin: 0 2;
+    padding: 0;
+    border: none;
+    scrollbar-size: 1 1;
+}
+#menu > .option-list--option-highlighted { background: #39302b; color: #ffd1b5; }
+#controls { height: auto; overflow: hidden; }
+Approval, #composer {
+    height: auto;
+    border-top: solid #464748;
+    border-bottom: solid #464748;
+    padding: 0 2;
+}
+#prompt { width: 2; color: #edaa80; text-style: bold; }
+#editor, #editor:focus {
+    width: 1fr;
+    height: 1;
+    padding: 0;
+    border: none;
+    background: #151616;
+    color: #efefeb;
+    scrollbar-size: 1 1;
+}
+#proposal { padding: 0 1; margin-bottom: 1; border-top: solid #464748; }
+Approval { display: none; height: 3; border-top: none; }
+Approval.with-summary { height: 5; }
+Approval .approval-line { height: 1; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
+Approval Choice, Approval Choice:focus {
+    border: none;
+    background: transparent;
+    color: #bdbebd;
+    width: 1fr;
+    height: 1;
+    padding: 0 1;
+    text-align: left;
+    content-align: left middle;
+    text-style: none;
+}
+Approval Choice:hover { background: #242525; }
+Approval Choice:focus { background: #303131; color: #f2eee9; text-style: bold; }
+
+#search, #search:focus {
+    display: none;
+    height: 1;
+    padding: 0 2;
+    border: none;
+    background: #242525;
+    color: #efefeb;
+}

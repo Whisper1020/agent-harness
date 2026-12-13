@@ -270,6 +270,23 @@ class SkillRuntime:
                     f"Active skill material missing after filtering: {ref.name}."
                 )
 
+    def options(self, enabled):
+        return tuple(
+            (
+                s.name,
+                s.description,
+                s.source,
+                enabled and s.name in self.listed,
+                s.name in self.active,
+            )
+            for s in self.items.values()
+            if not any(
+                key and key in value
+                for key in self.credentials
+                for value in (s.name, s.description, s.source)
+            )
+        )
+
     def describe(self, enabled):
         if any(
             key and key in text

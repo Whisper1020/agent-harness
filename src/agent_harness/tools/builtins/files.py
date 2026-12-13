@@ -42,7 +42,7 @@ class Workspace:
             Path(p).resolve() for p in (*protected, Path.home() / ".agent-harness")
         )
 
-    def path(self, value):
+    def path(self, value, *, directory=False):
         raw = Path(value)
         if (
             not value
@@ -63,7 +63,7 @@ class Workspace:
             if target.is_relative_to(self.root)
             else None
         )
-        if relative is None or not relative.parts:
+        if relative is None or (not relative.parts and not directory):
             raise ValueError("Expected a file inside the workspace.")
         for part in target.parts:
             name = part.casefold()
@@ -98,6 +98,10 @@ class Workspace:
             resolved.is_relative_to(p) for p in self.protected
         ):
             raise ValueError("Protected or external path.")
+        if directory:
+            if not resolved.is_dir():
+                raise ValueError("Expected a workspace directory.")
+            return resolved
         if not resolved.parent.is_dir():
             raise ValueError("Parent directory does not exist.")
         if resolved.exists():

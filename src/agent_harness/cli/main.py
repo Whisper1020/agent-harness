@@ -109,6 +109,10 @@ def parse_args(argv):
         group.add_argument(
             "--demo-tools", action="store_true", help="Enable the multiply demo"
         )
+        if name == "chat":
+            sub.add_argument(
+                "--tui", action="store_true", help="Use the optional Textual interface"
+            )
         if name == "run":
             sub.add_argument(
                 "--stream", action="store_true", help="Write draft text immediately"
@@ -153,6 +157,15 @@ async def run_once(agent, prompt, *, stream=False):
 
 
 async def launch(args):
+    if getattr(args, "tui", False):
+        try:
+            import textual  # noqa: F401
+        except ImportError:
+            print(
+                'Textual unavailable. Install with python -m pip install "agent-harness[tui]" or python -m pip install -e ".[tui]" from source.',
+                file=sys.stderr,
+            )
+            return 2
     path = args.config
     if path is None:
         configured = os.environ.get("HARNESS_CONFIG")
@@ -424,13 +437,25 @@ async def launch_selected(
             alias,
             suite,
             config,
+            protected=(path, env_file),
         )
     finally:
         extensions.dispose()
 
 
 async def serve(
-    args, agent, extensions, home, manager, credentials, select, alias, suite, config
+    args,
+    agent,
+    extensions,
+    home,
+    manager,
+    credentials,
+    select,
+    alias,
+    suite,
+    config,
+    *,
+    protected,
 ):
     session = None
     if not args.no_session:
@@ -453,6 +478,28 @@ async def serve(
                 file=sys.stderr,
             )
             return 2
+        if getattr(args, "tui", False):
+            from agent_harness.tui.adapter import AgentUIAdapter
+            from agent_harness.tui.app import HarnessApp
+
+            adapter = AgentUIAdapter(
+                agent,
+                config.select_model(alias).id,
+                suite=suite,
+                session=session,
+                credentials=credentials,
+                alias=alias,
+                models=config.models,
+                select=select,
+                extensions=extensions,
+                protected=protected,
+            )
+            try:
+                app = HarnessApp(adapter)
+                await app.run_async()
+                return app.return_code or 0
+            finally:
+                await adapter.close()
         renderer = Renderer(lambda text: print(text, flush=True), interactive=True)
         if args.session or args.continue_session:
             renderer.line(session.command("/session", ""))

@@ -683,6 +683,56 @@ class SessionManager(_Writes):
             )
         ]
 
+    @staticmethod
+    def _latest_name(stream):
+        """Scan backwards in bounded chunks. Never decode conversation records."""
+        pos = stream.seek(0, os.SEEK_END)
+        suffix = b""
+        while pos:
+            size = min(pos, 65536)
+            pos -= size
+            stream.seek(pos)
+            lines = (stream.read(size) + suffix).split(b"\n")
+            # The first fragment may span multiple chunks. A valid Name is
+            # at most 120 characters. Discard oversized records in pieces.
+            suffix = lines.pop(0)[:4097] if pos else b""
+            for line in reversed(lines):
+                if len(line) <= 4096 and b'"type":"name"' in line.replace(b" ", b""):
+                    try:
+                        return Name.model_validate_json(line).name
+                    except ValueError:
+                        continue
+        return ""
+
+    def listing(self):
+        """Lightweight picker hints. Only activation validates and replays history."""
+        from datetime import datetime
+
+        ids = self.list_ids(self.home, self.cwd)
+        if self.id not in ids:
+            ids.insert(0, self.id)
+        for sid in ids:
+            try:
+                path = session_path(self.directory, sid)
+                if sid == self.id:
+                    name = self.name
+                    stamp = None if self.log.deferred else path.stat().st_mtime
+                else:
+                    log = Log(path, create=False)
+                    try:
+                        stamp = os.fstat(log.file.fileno()).st_mtime
+                        name = self._latest_name(log.file)
+                    finally:
+                        log.close()
+                when = (
+                    datetime.fromtimestamp(stamp).strftime("%Y-%m-%d %H:%M")
+                    if stamp is not None
+                    else ""
+                )
+                yield sid, name, when, True
+            except (SessionError, OSError, ValueError, OverflowError):
+                yield sid, "占用或不可用", "", False
+
     @classmethod
     def catalog(cls, home, cwd, current=None):
         rows = []

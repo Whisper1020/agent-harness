@@ -205,14 +205,20 @@ class Agent:
     def follow_up(self, prompt: str) -> str:
         return self._enqueue(prompt, steering=False)
 
+    @property
+    def can_accept_input(self) -> bool:
+        """Whether a steer/follow_up call can enter the current run now."""
+        return bool(
+            self._record is not None
+            and self._record.stop_reason is None
+            and self._task is not None
+            and not self._task.done()
+            and not self._task.cancelling()
+        )
+
     def _enqueue(self, prompt, *, steering):
         record = self._record
-        if (
-            record is None
-            or record.stop_reason is not None
-            or self._task.done()
-            or self._task.cancelling()
-        ):
+        if not self.can_accept_input:
             raise RuntimeError(
                 "Run is not accepting input. Start an idle agent with run()."
             )
@@ -302,6 +308,12 @@ class Agent:
         return self._tools.contains("load_skill") and not (
             options and options.tool_choice == "none"
         )
+
+    def skill_options(self):
+        """Return only selection metadata, never instruction bodies."""
+        if not self._skills or not self._tools.contains("load_skill"):
+            return ()
+        return self._skills.options(self._catalog_enabled())
 
     def describe_skills(self):
         if not self._skills:
@@ -795,22 +807,18 @@ class Agent:
             self._maintenance = None
             self._state.current_run_id = None
 
-    def cancel(self) -> bool:
+    @property
+    def can_cancel(self) -> bool:
+        """A committed final response wins over a late cancellation."""
         if self._maintenance is not None:
-            return (
-                not self._maintenance.done()
-                and not self._maintenance.cancelling()
-                and self._maintenance.cancel()
-            )
-        task = self._task
-        return bool(
-            task is not None
-            and self._record.stop_reason is None
-            and self._record.final is None
-            and not task.done()
-            and not task.cancelling()
-            and task.cancel()
-        )
+            return not self._maintenance.done() and not self._maintenance.cancelling()
+        return self.can_accept_input and self._record.final is None
+
+    def cancel(self) -> bool:
+        if not self.can_cancel:
+            return False
+        task = self._maintenance if self._maintenance is not None else self._task
+        return task.cancel()
 
     def _observe(self, progress):
         if isinstance(progress, TurnStart):

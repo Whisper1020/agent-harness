@@ -83,7 +83,7 @@ Phase 3 和 Phase 4 已用 OpenAI 官方接口分别验证文本生成、手动�
 
 `agent.state` 返回完整的隔离快照。只需判断运行或恢复状态时可直接读 `agent.is_running`、`agent.requires_recovery`；`agent.interrupted_batch` 提供不可变的恢复记录。`agent.status` 提供当前轮次、历史和队列计数、恢复标志、最近一次运行的停止原因与 Token 用量，供 CLI 的 `/status` 使用。读取摘要不会复制消息正文、草稿或工具输出。
 
-`is_running` 表示 Agent 仍被本次运行占用，取消后的清理期也可能为真。追加输入还要求接收窗口开放：终止原因已确定、任务正在取消或已经结束时，`steer()` 和 `follow_up()` 会拒绝输入。`cancel()` 只有在本次请求成功发起取消时才返回 `True`；最终回复已经提交、结束原因已经确定或取消已在进行时会返回 `False`。调用方应以操作自身的结果判断本次请求是否被接受。运行结束后若 `requires_recovery` 为真，须先处理待恢复工具批次才能启动下一次运行。
+`is_running` 表示 Agent 仍被本次运行占用，取消后的清理期也可能为真。只读属性 `agent.can_accept_input` 和 `agent.can_cancel` 分别复用入队与取消的判断条件，无需复制状态。手动维护操作可以取消，期间不接收追加输入。终止原因已确定、任务正在取消或已经结束时，`steer()` 和 `follow_up()` 会拒绝输入。`cancel()` 只有在本次请求成功发起取消时才返回 `True`；最终回复已经提交、结束原因已经确定或取消已在进行时会返回 `False`。调用方应以操作自身的结果判断本次请求是否被接受。运行结束后若 `requires_recovery` 为真，须先处理待恢复工具批次才能启动下一次运行。
 
 **历史与上下文。** AgentState 与本次 Run 的 AgentContext 共享当前有效消息列表。系统提示只保存为列表开头的 SystemMessage。每一 Turn 都从有效历史的隔离副本重新构建 ModelContext：先异步执行 transform_context，再同步执行 convert_to_llm，校验标准消息及工具结果的关联后，加入本次启用快照的工具定义。默认转换去除 CustomAgentMessage，从 AgentToolResultMessage 提取原始 ToolResultMessage；包装层的 details 只留在应用侧。自定义转换器须明确选择要发送的内容。
 
@@ -124,6 +124,16 @@ Agent 为每次 Run 建立两条 FIFO 队列。入队返回 UserMessage ID，正
 Renderer 监听运行、消息、工具和权限事件。交互草稿最多缓存最近 600 个字符，显示时将换行折叠为空格，根据终端列宽截取可见尾部。窗口不足三行时优先显示编辑框。正式提交后撤去草稿，并将完整消息写入终端历史。单次流式模式按轮记录已写入 stdout 的文本，在消息提交时与正式文本核对。工具展示调用标识、结果摘要或中断状态，结束统计来自 AgentResult。终端控制字符在输出前替换；工具内部 details 和底层异常堆栈不进入默认显示。输入区由 prompt_toolkit 管理，历史行经 patch_stdout 协调输出。
 
 已在 Windows PowerShell 伪终端实测中文输入输出、草稿增量刷新、运行中保留输入行、Esc 和 Ctrl+C 取消、后续 Run 及正常退出。测试通过终端注入 Unicode 字符，实体键盘的中文输入法候选窗及不同 Windows Terminal 版本仍待人工验证。chat 需要交互终端；脚本和输出重定向使用 run。
+
+## Textual 界面（Phase 12.1–12.2 已实现）
+
+`chat --tui` 通过原 CLI 的 launch_selected 和 serve 复用已组装的 Agent、工具、扩展及会话。Textual 8.2.8 作为可选依赖，仅从新入口加载。原 CLI 与全屏界面分别负责终端输入和渲染，均调用同一个运行协议。核心包、工具、会话和扩展不导入界面模块。
+
+`commands` 维护内置命令、参数、扩展保留名和输入解析，合并当前绑定的扩展命令。`cli.dispatch.Dispatch` 统一检查可用性，调用既有 Agent、AgentSession、ExtensionManager 和工具策略。原 CLI 负责逐行交互，TUI 负责菜单和渲染。运行创建、取消、输入调度和终端退出由各自前端协调，命令结果不参与模型消息历史。
+
+`tui.pane.BottomPane` 使用选择器、输入快照和版本号管理临时交互。审批优先，结束后恢复输入焦点。路径查询沿用 Workspace 的受保护路径规则，技能选择使用 Agent.skill_options 返回的元数据，均不加载正文。SessionManager.listing 在后台按块查找名称和时间，不构造历史消息。分支视图按父子索引分页，打开时定位当前安全节点或最近安全祖先。导航传完整 ID，只有 AgentSession 可以切换绑定路径。重选当前会话或当前安全节点不会重建界面。成功后重新投影活动历史。运行中输入按真实消息 ID 对照提交和未处理记录。
+
+`tui.adapter` 在当前事件循环订阅单次运行的同步观察事件，合并相邻增量并交给异步消费方。`tui.app` 根据 MessageCommitted 将临时 Markdown 转成正式展示，按调用 ID 匹配工具结果，并在 RunEnd 对账。会话恢复只从活动路径索引加载最近 60 条消息。审批复用权限策略已生成的请求，审批概览固定在底部，完整参数与差异保留在滚动区。每项请求独立创建确认控件，消费回调后无法再次使用，跨请求过滤鼠标连击。最终决定由 ApprovalBroker 校验，Esc 和退出走 Agent.cancel。TUI 的忙碌状态负责避免重入，运行控制提示读取 Agent 的实时能力，队列数量来自 agent.status。详细边界与测试步骤见 [TUI 说明](tui.md)。
 
 ## 内置工具与权限
 

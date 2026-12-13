@@ -36,6 +36,22 @@ python -m ruff format --check .
 
 参见[架构说明](docs/architecture.md)、[开发路线图](docs/roadmap.md)和[开发约定](AGENTS.md)。
 
+## 使用 Textual 全屏界面
+
+完成下方首次配置后，可选择打开全屏对话。在源码目录安装，进入实际工作目录后启动。
+
+```powershell
+conda activate agent-harness
+python -m pip install -e ".[dev,tui]"
+agent-harness chat --tui
+```
+
+`agent-harness`、`agent-harness chat` 和单次 `run` 保留原有行为。TUI 默认保存会话，可追加 `--continue`、`--session UUID` 或 `--no-session`。Enter 发送，F2 换行，Esc 取消，Ctrl+Q 退出。审批目标与原因固定在选项上方，按 End 查看详情。↑ / ↓ 选择，Enter 确认，默认拒绝。每次批准仅针对当前请求。完整说明见 [Textual 界面](docs/tui.md)。
+
+输入 `/` 并用 ↑ / ↓ 选择，Tab 补全，Enter 确认。大部分命令与原 CLI 共用，TUI 中的 `/model`、`/resume`、`/tree`、`/fork`、`/skills`、`/permission` 打开可搜索的内联选择器。用 `/context` 查看用量，用 `/compact` 手动压缩。工具审批直接使用界面里的纵向选项。
+
+运行中 Enter 保留草稿，F6 追加当前任务指导，F7 排队后续任务。状态栏按实际接收窗口提示快捷键，分开显示追加与后续的待处理数量。Ctrl+R 搜索本次输入历史，`@目录/` 仅补全工作区路径。
+
 ## 从终端使用 Agent
 
 ### 首次配置

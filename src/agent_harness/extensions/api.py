@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import get_args
 
 from agent_harness.agent.progress import AgentEvent, check_callback
+from agent_harness.commands import RESERVED
 from agent_harness.hooks import validate_hook
 from agent_harness.tools import Tool
 
@@ -15,9 +16,6 @@ EVENTS = {
     re.sub(r"(?<!^)(?=[A-Z])", "_", cls.__name__).lower(): cls
     for cls in get_args(AgentEvent)
 }
-RESERVED = frozenset(
-    "help model status follow cancel reset recover context compact exit session resume new tree fork name approve deny permission extensions skills".split()
-)
 
 
 @dataclass

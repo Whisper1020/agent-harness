@@ -13,6 +13,7 @@ from textual.widgets import Input, Markdown, Static
 from agent_harness.agent import AgentToolResultMessage
 from agent_harness.agent import progress as ev
 from agent_harness.agent.errors import AgentError
+from agent_harness.cli import mcp
 from agent_harness.commands import parse_command
 from agent_harness.core.messages import (
     AssistantMessage,
@@ -27,6 +28,7 @@ from agent_harness.skills import SkillError
 from agent_harness.skills.runtime import task_preview
 
 from .adapter import AgentUIAdapter, Deltas, Output
+from .mcp import MCPMenu
 from .pane import TITLES, BottomPane
 from .tools import Call, proposal
 from .view import Approval, TerminalView
@@ -40,7 +42,10 @@ MODES = {
 
 
 class HarnessApp(TerminalView):
-    BINDINGS = [Binding("ctrl+r", "find_history", "History", priority=True)]
+    BINDINGS = [
+        Binding("ctrl+g", "manage_mcp", "MCP", priority=True),
+        Binding("ctrl+r", "find_history", "History", priority=True),
+    ]
 
     def __init__(self, adapter: AgentUIAdapter):
         super().__init__()
@@ -49,6 +54,8 @@ class HarnessApp(TerminalView):
         self.model = self.clean(adapter.model)
         self.mode = MODES[adapter.mode]
         self.pane = BottomPane(self)
+        self.mcp = MCPMenu(self)
+        self._stale = set()
         self.queued = {}
         self.dispatch = adapter.dispatch
         self.workspace = self.clean(str(Path.cwd()))
@@ -95,6 +102,14 @@ class HarnessApp(TerminalView):
 
     def tick(self):
         if self.pending is None:
+            if not self.busy and self.mcp.manager:
+                stale = self.mcp.manager.stale_servers()
+                for server in sorted(stale - self._stale):
+                    self.call_later(
+                        self.note,
+                        f"MCP · {server} 目录已过期，可用 /mcp refresh {server} 刷新。",
+                    )
+                self._stale = stale
             for call in self.calls.values():
                 if call.row and call.started is not None:
                     call.row.show_status(
@@ -231,6 +246,10 @@ class HarnessApp(TerminalView):
             if not self.dispatch.unavailable(cmd.name, busy=busy):
                 yield cmd
 
+    def action_manage_mcp(self):
+        if not self.busy and not self.pending and not self.exiting:
+            self.mcp.servers()
+
     def action_find_history(self):
         if not self.pending and not self.pane.selecting:
             self.pane.open("history")
@@ -344,7 +363,9 @@ class HarnessApp(TerminalView):
                     self.action_cancel()
                 elif name == "/exit" and not arg:
                     self.call_later(self.action_quit)
-                elif name in ("/status", "/help", "/extensions") and not arg:
+                elif (name == "/mcp" and " " not in arg) or (
+                    name in ("/status", "/help", "/extensions") and not arg
+                ):
                     self.editor.clear()
                     self.pane.close()
                     self.call_later(self.command, text)
@@ -358,6 +379,7 @@ class HarnessApp(TerminalView):
         super().submit(text)
 
     async def reload_history(self):
+        self.mcp.clear()
         self.history.clear()
         self.position = 0
         self.draft = ""
@@ -377,12 +399,15 @@ class HarnessApp(TerminalView):
             return
         if name == "/help" and not arg:
             await self.note(
-                "Enter 发送 · Tab 补全 · F2 换行 · F3/F4 历史 · Ctrl+R 搜索 · F5 返回\nF6 追加指导 · F7 后续任务 · Esc 取消 · Ctrl+Q 退出\n"
+                "Ctrl+G MCP · Enter 发送 · Tab 补全 · F2 换行 · F3/F4 历史 · Ctrl+R 搜索 · F5 返回\nF6 追加指导 · F7 后续任务 · Esc 取消 · Ctrl+Q 退出\n"
                 + "\n".join(
                     f"{c.name} {c.arguments}  {c.description}"
                     for c in self.available(busy=self.adapter.task is not None)
                 )
             )
+            return
+        if name == "/mcp" or name in mcp.LISTS:
+            await self.mcp.command(name, arg)
             return
         if name in ("/compact", "/context"):
             if self.stopping:
@@ -498,6 +523,7 @@ class HarnessApp(TerminalView):
                             exc,
                             (
                                 ValueError,
+                                mcp.MCPError,
                                 AgentError,
                                 ExtensionError,
                                 SkillError,

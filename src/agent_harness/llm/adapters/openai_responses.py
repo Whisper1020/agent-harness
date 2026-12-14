@@ -18,7 +18,7 @@ from agent_harness.core.messages import (
 )
 from agent_harness.llm.errors import ContextOverflow
 
-from ..accounting import submitted
+from ..accounting import observe_usage, submitted
 from ..errors import (
     ModelAccessError,
     ModelProtocolError,
@@ -31,6 +31,7 @@ from ..events import (
     TextDeltaEvent,
     ToolCallDeltaEvent,
 )
+from ..functions import bind_functions, function_fields
 from ..history import validate_tool_history
 from .openai_transport import sdk_client
 
@@ -159,14 +160,7 @@ def _build_request(model, provider, context, options):
         stream=True,
         include=["reasoning.encrypted_content"],
     )
-    if context.tools:
-        req["tools"] = [
-            dict(type="function", strict=False, **t.model_dump()) for t in context.tools
-        ]
-    if options.tool_choice is not None:
-        if not context.tools:
-            raise ModelProtocolError("tool_choice requires tools")
-        req["tool_choice"] = options.tool_choice
+    req.update(function_fields(context.tools, options.tool_choice, responses=True))
     if options.max_tokens is not None:
         req["max_output_tokens"] = options.max_tokens
     if options.temperature is not None:
@@ -187,6 +181,7 @@ class OpenAIResponsesAdapter:
         final = None
         async with sdk_client(provider, options, api_key) as sdk:
             try:
+                bind_functions(request)
                 submitted()
                 stream = await sdk.responses.create(**request)
             except openai.APIStatusError as exc:
@@ -303,6 +298,7 @@ class OpenAIResponsesAdapter:
                                     getattr(r.incomplete_details, "reason", None),
                                     "unknown",
                                 )
+                            observe_usage(r.usage)
                             final = AssistantMessage(
                                 id=message_id,
                                 model=r.model,

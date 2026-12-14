@@ -5,7 +5,9 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from .core.tool_types import ExposurePolicy
 from .llm.types import ContextPolicy, ModelConfig, ProviderConfig, RequestOptions
+from .mcp.config import ServerConfig, ServerName
 
 
 class SkillConfig(BaseModel):
@@ -25,6 +27,8 @@ class ExtensionConfig(BaseModel):
 
 class AppConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    tool_exposure: ExposurePolicy = ExposurePolicy()
+    mcp_servers: dict[ServerName, ServerConfig] = Field(default_factory=dict)
     skills: SkillConfig = SkillConfig()
     extensions: ExtensionConfig = ExtensionConfig()
     providers: dict[str, ProviderConfig]
@@ -68,7 +72,15 @@ def load_config(path: Path) -> AppConfig:
         ) from None
     except UnicodeError:
         raise ValueError("config.toml must be UTF-8") from None
-    if data.keys() - {"defaults", "providers", "models", "extensions", "skills"}:
+    if data.keys() - {
+        "defaults",
+        "providers",
+        "models",
+        "extensions",
+        "skills",
+        "mcp_servers",
+        "tool_exposure",
+    }:
         raise ValueError("unknown top-level configuration field")
     defaults = data.get("defaults", {})
     if not isinstance(defaults, dict) or defaults.keys() - {
@@ -93,6 +105,8 @@ def load_config(path: Path) -> AppConfig:
         fields["id"] = alias
     try:
         return AppConfig(
+            tool_exposure=data.get("tool_exposure", {}),
+            mcp_servers=data.get("mcp_servers", {}),
             skills=data.get("skills", {}),
             extensions=data.get("extensions", {}),
             providers=providers,

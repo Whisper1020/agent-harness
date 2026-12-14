@@ -79,6 +79,11 @@ class Dispatch:
             return "Conversation reset."
         if name == "/skills":
             return self.agent.describe_skills()
+        if name == "/mcp":
+            manager = getattr(self.suite, "mcp", None)
+            if not manager:
+                return "No MCP servers."
+            return manager.describe(arg, active=self.suite.mode != "read-only")
         if name == "/extensions":
             return self.extensions.describe() if self.extensions else "No extensions."
         if name == "/model":

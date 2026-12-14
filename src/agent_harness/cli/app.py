@@ -8,6 +8,7 @@ from agent_harness.llm.errors import CredentialError, ModelCompatibilityError
 from agent_harness.session import SessionError
 from agent_harness.skills import SkillError
 
+from . import mcp
 from .dispatch import Dispatch
 from .renderer import usage
 
@@ -37,6 +38,7 @@ class Controller(Dispatch):
             session=session,
             extensions=extensions,
         )
+        self.snapshot = None
         self.renderer = renderer
         self.task = None
         self.starting = False
@@ -133,8 +135,63 @@ class Controller(Dispatch):
         finally:
             self.task = None
 
+    def _notice(self, request, status):
+        if status == "requested":
+            self.renderer.line(
+                f"{request.name} {request.operation} {request.preview}\n/approve {request.id} or /deny {request.id}"
+            )
+
+    async def _external(self, request):
+        self.starting = False
+        try:
+            if self.cancel_before_start:
+                return
+            result = await mcp.execute(self, request, self._notice)
+            if isinstance(result, tuple):
+                result = "\n".join(mcp.label(row) for row in result) or "Empty catalog."
+            elif request.key and request.action in mcp.LISTS.values():
+                self.snapshot = result
+                result += (
+                    "\nPreview only. /mcp use [TASK] · /mcp edit TEXT · /mcp discard"
+                )
+            self.renderer.line(result)
+        except asyncio.CancelledError:
+            self.renderer.line("MCP operation cancelled.")
+        except (mcp.MCPError, AgentError, ValueError) as exc:
+            self.renderer.line(str(exc))
+        finally:
+            self.task = None
+
     def command(self, name, arg, *, prefix=""):
         line = self.renderer.line
+        if name in ("/reset", "/new", "/resume", "/tree", "/fork") and not self.task:
+            self.snapshot = None
+        if name == "/mcp" and (
+            arg == "discard" or arg == "use" or arg.startswith(("use ", "edit "))
+        ):
+            if self.task or not self.snapshot:
+                return line("No idle MCP preview.")
+            if arg.startswith("edit "):
+                self.snapshot = (
+                    self.snapshot.split("\n", 1)[0] + "\n[Edited]\n" + arg[5:]
+                )
+                return line(self.snapshot)
+            content, self.snapshot = self.snapshot, None
+            if arg != "discard":
+                self.submit(content + "\n" + arg[3:].strip())
+            return
+        try:
+            request = mcp.parse(name, arg)
+        except mcp.MCPError as exc:
+            return line(str(exc))
+        if request:
+            if self.task:
+                return line("Wait for the run to finish.")
+            self.snapshot = None
+            self.starting = True
+            self.cancel_before_start = False
+            self.task = asyncio.create_task(self._external(request))
+            return
         if name.startswith("/skill:"):
             skill = name.removeprefix("/skill:")
             if not skill or not arg:

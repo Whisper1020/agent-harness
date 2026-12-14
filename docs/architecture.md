@@ -4,6 +4,26 @@
 
 agent-harness 面向多种 Agent 应用，参考 Pi、Claude Code、Codex 和 Nanobot 的设计思想。已实现统一消息协议、模型交互层、工具执行系统、Agent Runtime 和实例级事件与交互控制。默认测试均可离线完成。
 
+## 通用工具发现与请求边界（Phase 13.3–13.4）
+
+ToolRegistry 注册定义和处理函数，ActiveToolSet 表达配置启用范围。Agent 在每个 Run 上建立 RunExposure，按策略和实时来源状态生成候选。上下文转换、技能筛选、整体预算检查后，正式请求建立不可变声明和允许调用的执行映射。适配器在发出请求前用最终函数列表进一步收窄映射。Agent Loop 仅将该请求允许的集合交给原有 ToolExecutor，继续检查 Hook、权限、来源和可靠提交。
+
+search_tools 是本地函数工具。处理函数仅产生受控申请，搜索结果可靠提交后预留配额，进入下一 Turn 时复核应用。状态跨普通压缩保留，Run 结束释放。没有新增会话格式、工具注册表、交互命令或前端控件。参见[工具发现](tool-discovery.md)。
+
+强制工具要求在正式请求时生效。维护期间允许暂时缺失目标，但不改写 Agent 的请求选项。若必需函数不在正式请求中或适配器丢失强制选项，请求在发送前失败。服务名或来源作为检索范围，不单独给功能匹配加分。
+
+## MCP 接入（Phase 13.1–13.4）
+
+Manager 为每个服务复用一个 Client。catalog 统一分页，capabilities 保存元数据并生成限长文本，access 把模型资源调用交给原有 ToolExecutor，把用户主动请求交给 Builtins 和 ApprovalBroker。Prompt 不注册为技能。用户确认的正文随 UserMessage 进入预算与历史。CLI 和 TUI 共享 cli/mcp.py 的请求，TUI 只管理选择、参数、预览和编辑。
+
+绑定 Agent 后，维护操作与运行、恢复及会话切换互斥。刷新构造临时目录，检查注册冲突和上下文预算，同步替换 ActiveToolSet，保留本地工具对象。连接对象、目录版本及通知序号共同隔离迟到事件。通知只撤销目录有效性，手动刷新才更新定义。
+
+发布时从当前绑定分离本地工具，识别 SDK 对单个工具的暴露覆盖和选择子集，在新连接的有效绑定上重新应用限制。资源调用无法确认结果时中止当前批次，沿用原有恢复机制区分执行状态未知与尚未执行的调用。
+
+应用的 launch_selected 先完成内置、技能和扩展组装，再用可信配置创建 MCPManager。每个 Connection 在单独任务中持有官方 SDK Client 和 Transport。目录分页、过滤与 Tool.from_schema 适配全部通过后才发布 ToolRegistry。权限切换从已注册工具重建 ActiveToolSet。模型请求构造时通过可用性投影排除已断开的来源，当前批次快照保持不变。
+
+ToolExecutor 继续按参数、Hook、Permission、可靠开始记录、Handler 的顺序执行。外部工具声明审批来源和可用性。ToolUncertainError 触发通用 execution_unknown 中断，可靠结果缺失时必须确认后补齐历史。连接不属于 Session，应用退出时在前端任务和会话关闭后释放。协议与权限边界见 [MCP](mcp.md)。
+
 ## 消息协议（已实现）
 
 `agent_harness.core.messages` 使用 Pydantic v2 定义单条消息。四个消息类共享 `BaseMessage` 的字符串 ID 和带时区的时间戳，默认值分别按实例生成 UUID4 和当前 UTC 时间。所有模型都拒绝额外字段。

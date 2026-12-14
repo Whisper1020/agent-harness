@@ -115,7 +115,12 @@ class JsonSchemaValidator:
 
     def validate(self, arguments: dict[str, JsonValue]) -> dict[str, JsonValue]:
         data = json.loads(_wire(arguments))
-        error = next(self._validator.iter_errors(data), None)
+        try:
+            error = next(self._validator.iter_errors(data), None)
+        except (RecursionError, Unresolvable):
+            raise ToolValidationError(
+                "Unresolvable or recursive schema constraint."
+            ) from None
         if error is not None:
             raise ToolValidationError(
                 f"Arguments violate the {error.validator} schema constraint."

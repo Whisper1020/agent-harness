@@ -43,6 +43,8 @@ class ToolExecutor:
         if not active_tools.contains(call.name):
             return _failure("tool_not_available", "Tool is not enabled.")
         tool = active_tools.get(call.name)
+        if tool.available and not tool.available():
+            return _failure("not_executed", "Tool is disconnected. Call not sent.")
         if call.arguments is None:
             return _failure("invalid_json_arguments", "Expected a parsed JSON object.")
         if tool.context_name in call.arguments:
@@ -64,6 +66,18 @@ class ToolExecutor:
                     )
                 forced = True
                 context = replace(context, required_approval=control.reason)
+        if tool.external_source and self.permission_policy is None:
+            return _failure(
+                "permission_denied", "External tools require a permission policy."
+            )
+        from .search import SearchTool
+
+        context = replace(
+            context,
+            external_source=tool.external_source,
+            call_id=call.id,
+            internal_search=type(tool) is SearchTool,
+        )
         if self.permission_policy is not None:
             try:
                 decision = await self.permission_policy.check(
@@ -94,6 +108,10 @@ class ToolExecutor:
             return _failure(
                 "permission_denied",
                 "Hook requires explicit user approval. No confirmation received.",
+            )
+        if tool.available and not tool.available():
+            return _failure(
+                "not_executed", "Tool disconnected during approval. Call not sent."
             )
         deadline = asyncio.timeout(timeout)
         if context.on_handler_start:

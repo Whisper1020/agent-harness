@@ -100,6 +100,8 @@ class ExtensionManager:
                 name = item.definition.name
                 if name in self._reserved or registry.contains(name):
                     raise ExtensionError(f"Conflicting tool: {name}")
+                if name == "search_tools":
+                    raise ExtensionError("Conflicting tool: search_tools")
                 registry.register(item)
             for command in entry.commands:
                 if command in self._commands:
@@ -110,6 +112,10 @@ class ExtensionManager:
             self._registry = registry
             self._commands.update(entry.commands)
 
+    @property
+    def tool_names(self):
+        return tuple(self._registry.list_names())
+
     def combine(self, base: ActiveToolSet) -> ActiveToolSet:
         return self._combine(base, self._enabled)
 
@@ -117,11 +123,12 @@ class ExtensionManager:
         for name in base.list_names():
             if self._registry.contains(name):
                 raise ExtensionError(f"Conflicting tool: {name}")
-        return ActiveToolSet(
+        return base.derive(
             [
                 *(base.get(n) for n in base.list_names()),
                 *(self._registry.get(n) for n in enabled),
-            ]
+            ],
+            source_overrides=dict.fromkeys(enabled, "extension"),
         )
 
     def bind(self, agent: Agent, *, enable=(), activate=True):
@@ -210,7 +217,7 @@ class ExtensionManager:
                 if n not in self._enabled or current.get(n) is not self._registry.get(n)
             ]
             if len(retained) != len(current.list_names()):
-                agent.set_active_tools(ActiveToolSet(retained))
+                agent.set_active_tools(current.derive(retained))
         self._closed = True
         self._agent = None
         self._enabled = ()

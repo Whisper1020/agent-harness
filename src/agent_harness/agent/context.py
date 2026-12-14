@@ -27,6 +27,7 @@ from agent_harness.llm.errors import ModelProtocolError
 from agent_harness.llm.history import validate_tool_history
 from agent_harness.llm.types import ModelContext
 from agent_harness.tools import ActiveToolSet
+from agent_harness.tools.exposure import RunExposure
 from agent_harness.tools.validation import json_text
 
 from .errors import AgentContextError
@@ -222,6 +223,7 @@ class AgentContext:
 
     before_tool: Callable | None = None
     skills: "SkillRuntime | None" = None
+    exposure: RunExposure | None = None
 
     def __post_init__(self):
         if self.history is None:
@@ -335,7 +337,8 @@ async def build_model_context(
         ]
         validate_tool_history(messages)
         return ModelContext(
-            messages=messages, tools=context.active_tools.get_definitions()
+            messages=messages,
+            tools=(context.exposure or RunExposure(context.active_tools)).definitions(),
         )
     except Exception:
         raise AgentContextError(

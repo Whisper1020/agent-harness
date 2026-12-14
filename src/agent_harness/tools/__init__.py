@@ -1,3 +1,5 @@
+from agent_harness.core.tool_types import ExposureMode, ExposurePolicy
+
 from .base import Tool, tool
 from .context import ToolContext
 from .executor import ToolExecutor
@@ -8,6 +10,8 @@ from .validation import ToolArgs
 
 __all__ = [
     "ActiveToolSet",
+    "ExposureMode",
+    "ExposurePolicy",
     "PermissionDecision",
     "PermissionPolicy",
     "Tool",

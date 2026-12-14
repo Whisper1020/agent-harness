@@ -13,3 +13,6 @@ class ToolContext:
     on_handler_start: Callable[[], None] | None = None
     approved_state: tuple | None = None
     required_approval: str | None = None
+    external_source: str | None = None
+    call_id: str | None = None
+    internal_search: bool = False

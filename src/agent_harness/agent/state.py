@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from agent_harness.core.messages import AssistantMessage, TextBlock, Usage, UserMessage
+from agent_harness.core.tool_types import ExposurePolicy
 from agent_harness.llm.types import ContextPolicy, ModelConfig, RequestOptions
 
 from .context import AgentMessage, WorkingMessage
@@ -13,6 +14,7 @@ class AgentConfig(BaseModel):
     model_config = ConfigDict(
         strict=True, frozen=True, extra="forbid", allow_inf_nan=False
     )
+    tool_exposure: ExposurePolicy = ExposurePolicy()
     context: ContextPolicy = ContextPolicy()
     application_prompt: str = ""
     model: ModelConfig
@@ -33,6 +35,7 @@ RunStopReason = Literal[
     "configuration_error",
     "context_error",
     "tool_timeout",
+    "execution_unknown",
     "hook_blocked",
     "cancelled",
     "internal_error",

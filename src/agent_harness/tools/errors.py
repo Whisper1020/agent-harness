@@ -22,5 +22,9 @@ class ToolExecutionError(ToolError):
     """A trusted runtime component violated its contract."""
 
 
+class ToolUncertainError(ToolExecutionError):
+    """Dispatch started, but the external operation cannot be accounted for."""
+
+
 class ToolTimeoutError(ToolExecutionError):
     """The executor's handler deadline expired."""

@@ -25,7 +25,7 @@ from agent_harness.core.messages import (
 )
 from agent_harness.llm.errors import ContextOverflow
 
-from ..accounting import submitted
+from ..accounting import observe_usage, submitted
 from ..errors import (
     ModelAccessError,
     ModelProtocolError,
@@ -39,6 +39,7 @@ from ..events import (
     TextDeltaEvent,
     ToolCallDeltaEvent,
 )
+from ..functions import bind_functions, function_fields
 from ..history import validate_tool_history
 from ..types import ModelConfig, ModelContext, ProviderConfig, RequestOptions
 from .openai_transport import sdk_client
@@ -80,14 +81,7 @@ def _history(context: ModelContext) -> list[dict]:
 
 def _request(model, provider, context, options):
     request = {"model": model.id, "stream": True, "messages": _history(context)}
-    if context.tools:
-        request["tools"] = [
-            {"type": "function", "function": t.model_dump()} for t in context.tools
-        ]
-    if options.tool_choice is not None:
-        if not context.tools:
-            raise ModelProtocolError("tool_choice requires tool definitions")
-        request["tool_choice"] = options.tool_choice
+    request.update(function_fields(context.tools, options.tool_choice, responses=False))
     if options.max_tokens is not None:
         request[model.output_token_field] = options.max_tokens
     if options.temperature is not None:
@@ -137,6 +131,7 @@ class _Response:
                 raise ModelProtocolError("invalid model identifier")
             self.model = chunk.model
         if chunk.usage is not None:
+            observe_usage(chunk.usage)
             self.usage = Usage(
                 input_tokens=getattr(chunk.usage, "prompt_tokens", None),
                 output_tokens=getattr(chunk.usage, "completion_tokens", None),
@@ -258,6 +253,7 @@ class OpenAICompletionsAdapter:
         response = _Response(model, provider)
         async with sdk_client(provider, options, api_key) as sdk:
             try:
+                bind_functions(request)
                 submitted()
                 stream = await sdk.chat.completions.create(**request)
             except openai.APIStatusError as exc:

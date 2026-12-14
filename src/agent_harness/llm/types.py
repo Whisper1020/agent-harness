@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, PositiveInt, field_validator
 
 from agent_harness.core.messages import Message
-from agent_harness.core.tool_types import ToolDefinition
+from agent_harness.core.tool_types import ToolDefinition, ToolName
 
 ApiProtocol = Literal["openai-completions", "openai-responses", "anthropic-messages"]
 Identifier = Annotated[str, Field(min_length=1, pattern=r"^\S+$")]
@@ -66,13 +66,24 @@ class ModelContext(BaseModel):
         return tools
 
 
+class NamedFunction(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    type: Literal["function"] = "function"
+    name: ToolName
+
+
+class RequiredChoice(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    type: Literal["required"]
+
+
 class RequestOptions(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     temperature: Annotated[float, Field(ge=0, le=2)] | None = None
     max_tokens: PositiveInt | None = None
     timeout: Annotated[float, Field(gt=0)] | None = None
     max_retries: Annotated[int, Field(ge=0)] | None = None
-    tool_choice: Literal["auto", "none"] | None = None
+    tool_choice: Literal["auto", "none"] | NamedFunction | RequiredChoice | None = None
 
 
 class ContextPolicy(BaseModel):

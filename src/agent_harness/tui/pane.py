@@ -11,6 +11,8 @@ from textual.widgets.option_list import Option
 
 PAGE = 40
 TITLES = {
+    "mcp_menu": "MCP",
+    "mcp_form": "JSON",
     "/model": "选择模型",
     "/resume": "恢复会话",
     "/tree": "切换当前分支",
@@ -245,6 +247,8 @@ class BottomPane:
 
     def refresh(self):
         app = self.app
+        if self.kind in ("mcp_menu", "mcp_form") and app.editor.text != app.mcp.draft:
+            self.close()
         if app.approval.display or self.selecting:
             return
         value = app.editor.text
@@ -302,7 +306,7 @@ class BottomPane:
         ):
             self.show(rows, "无匹配路径 · Esc 收起")
 
-    def open(self, kind):
+    def open(self, kind, *, items=None, title=None):
         self.close()
         self.kind = kind
         self.snapshot = self.app.editor.selection
@@ -311,7 +315,11 @@ class BottomPane:
         self.search.value = ""
         self.search.display = True
         self.search.focus(scroll_visible=False)
-        if kind == "/resume":
+        if items is not None:
+            self.items = items
+            self.search.placeholder = title
+            self.filter()
+        elif kind == "/resume":
             m = self.app.adapter.session.manager
             self.search.placeholder += f"  {self.app.clean(m.cwd)}"
             self.show([], "读取会话名称…")
@@ -358,7 +366,7 @@ class BottomPane:
         self.page_by(0)
 
     def page_by(self, delta):
-        query = self.search.value.casefold()
+        query = "" if self.kind == "mcp_form" else self.search.value.casefold()
         matches = [
             i
             for i in self.items
@@ -392,7 +400,9 @@ class BottomPane:
         kind = self.kind
         value = item.value
         self.close(restore=False)
-        if kind == "path":
+        if kind in ("mcp_menu", "mcp_form"):
+            app.mcp.choose(value, self.search.value)
+        elif kind == "path":
             if app.editor.cursor_location != app.editor.document.end:
                 return
             quoted = any(ch.isspace() for ch in value)

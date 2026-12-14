@@ -1,0 +1,29 @@
+[defaults]
+model = "sol"
+permission_mode = "ask"
+
+[providers.openai]
+api_protocol = "openai-responses"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[models.sol]
+provider = "openai"
+id = "gpt-6.2-sol"
+supports_tools = true
+
+[mcp_servers.calculator]
+transport = "stdio"
+command = "python"
+args = ["stdio_server.py"]
+enabled = true
+required = true
+enabled_tools = ["multiply", "add", "failure"]
+disabled_tools = ["failure"]
+
+[mcp_servers.web]
+transport = "streamable_http"
+url = "http://127.0.0.1:8765/mcp"
+enabled = false
+enabled_tools = ["multiply"]
+# bearer_token_env_var = "HARNESS_DEMO_BEARER"

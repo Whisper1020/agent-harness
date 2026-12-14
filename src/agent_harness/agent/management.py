@@ -3,12 +3,12 @@
 import asyncio
 import json
 import logging
-import re
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, PositiveInt
 
+from agent_harness.core.estimation import count_text, estimate_tool
 from agent_harness.core.messages import (
     AssistantMessage,
     BaseMessage,
@@ -48,16 +48,6 @@ class ContextUsage:
     @property
     def remaining(self):
         return None if self.hard is None else self.hard - self.total
-
-
-def count_text(text):
-    # Words, whitespace runs, individual punctuation and non-ASCII characters.
-    return sum(
-        (len(token) + 3) // 4
-        if token.isascii()
-        else max(1, (len(token.encode(errors="replace")) + 2) // 3)
-        for token in re.findall(r"[A-Za-z0-9]+|[ \t]+|[^\x00-\x7f]|.", text, re.DOTALL)
-    )
 
 
 def payload(message):
@@ -100,7 +90,7 @@ def estimate(ctx, model, options, policy):
     messages = sum(
         estimate_message(m) for m in ctx.messages if not isinstance(m, SystemMessage)
     )
-    tools = sum(8 + count_text(t.model_dump_json(exclude_none=True)) for t in ctx.tools)
+    tools = sum(estimate_tool(t) for t in ctx.tools)
     return ContextUsage(
         systems,
         messages,

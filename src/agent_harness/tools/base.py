@@ -1,16 +1,21 @@
 import asyncio
 import inspect
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import get_type_hints
 
 from pydantic import BaseModel, ValidationError, create_model
 
 from agent_harness.core.messages import TextBlock
-from agent_harness.core.tool_types import ToolDefinition
+from agent_harness.core.tool_types import ExposureMode, ToolDefinition
 
 from .context import ToolContext
-from .errors import ToolDefinitionError, ToolTimeoutError, ToolValidationError
+from .errors import (
+    ToolDefinitionError,
+    ToolTimeoutError,
+    ToolUncertainError,
+    ToolValidationError,
+)
 from .result import ToolResult
 from .validation import (
     ArgumentValidator,
@@ -93,6 +98,20 @@ class Tool:
     validator: ArgumentValidator
     handler: ToolHandler
     context_name: str | None
+    external_source: str | None = None
+    available: Callable[[], bool] | None = None
+
+    exposure: ExposureMode = "direct"
+    source: str = "sdk"
+    original_name: str | None = None
+    server_name: str | None = None
+
+    def __post_init__(self):
+        if self.exposure not in ("direct", "deferred", "hidden"):
+            raise ToolDefinitionError("Invalid exposure mode.")
+
+    def with_exposure(self, mode: ExposureMode):
+        return replace(self, exposure=mode)
 
     @property
     def definition(self) -> ToolDefinition:
@@ -120,7 +139,7 @@ class Tool:
                 if is_async:
                     return await func(**kwargs)
                 return await asyncio.to_thread(func, **kwargs)
-            except ToolTimeoutError:
+            except (ToolTimeoutError, ToolUncertainError):
                 raise
             except Exception:
                 # Only exceptions from the user's function become business failures.
@@ -189,7 +208,7 @@ class Tool:
         )
 
 
-def tool(func=None, *, name=None, description=None):
+def tool(func=None, *, name=None, description=None, exposure: ExposureMode = "direct"):
     def decorate(original):
         spec = _Signature.read(original)
         fields = {}
@@ -221,6 +240,6 @@ def tool(func=None, *, name=None, description=None):
             original,
             spec,
             unpack,
-        )
+        ).with_exposure(exposure)
 
     return decorate if func is None else decorate(func)

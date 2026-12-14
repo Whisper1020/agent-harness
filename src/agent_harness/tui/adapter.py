@@ -180,7 +180,7 @@ class AgentUIAdapter:
             return True
         return self.agent.cancel() if self.task else False
 
-    async def maintain(self, name, arg, *, controls_changed=None):
+    async def maintain(self, name, arg, *, controls_changed=None, callback=None):
         if self.task or self.closed:
             raise RuntimeError("Interface unavailable")
         self.maintenance = True
@@ -191,6 +191,8 @@ class AgentUIAdapter:
                 raise asyncio.CancelledError
             if controls_changed:
                 asyncio.get_running_loop().call_soon(controls_changed)
+            if callback:
+                return await callback()
             return await self.dispatch.context(name, arg)
 
         self.task = asyncio.create_task(operation())

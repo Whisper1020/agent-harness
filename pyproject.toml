@@ -17,6 +17,7 @@ agent-harness = "agent_harness.cli.main:main"
 "agent_harness.tui" = ["*.tcss"]
 
 [project.optional-dependencies]
+mcp = ["mcp>=2.3,<2.4", "httpx2>=2.10,<3"]
 tui = ["textual==8.2.8"]
 dev = ["pytest>=8", "ruff>=0.6", "pytest-asyncio>=1,<2"]
 

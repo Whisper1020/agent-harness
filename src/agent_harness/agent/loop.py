@@ -30,8 +30,10 @@ from agent_harness.llm.events import (
     TextDeltaEvent,
     ToolCallDeltaEvent,
 )
+from agent_harness.llm.functions import observe_functions
 from agent_harness.tools import ToolContext, ToolExecutor, to_tool_result_message
-from agent_harness.tools.errors import ToolTimeoutError
+from agent_harness.tools.errors import ToolTimeoutError, ToolUncertainError
+from agent_harness.tools.exposure import RunExposure
 
 from .context import (
     AgentContext,
@@ -70,6 +72,8 @@ def _reason(error: BaseException) -> RunStopReason:
         return "protocol_error"
     if isinstance(error, AgentContextError):
         return "context_error"
+    if isinstance(error, ToolUncertainError):
+        return "execution_unknown"
     if isinstance(error, ToolTimeoutError):
         return "tool_timeout"
     if isinstance(error, ModelError):
@@ -83,6 +87,7 @@ _DIAGNOSTICS = {
     "protocol_error": "Invalid model response or tool-call protocol.",
     "model_error": "Model request or response stream failed.",
     "context_error": "Context transformation produced an invalid model context.",
+    "execution_unknown": "External operation may have executed. Check its state before recovery.",
     "tool_timeout": "Tool deadline expired; execution state may be uncertain.",
     "persistence_error": "Session persistence failed. Reopen and inspect the log.",
     "internal_error": "Runtime component failed.",
@@ -239,11 +244,18 @@ async def _model_stream(stream, record):
         await stream.aclose()
 
 
-async def _stream_assistant(record, config, client, model_context, emit):
-    with record.request(client):
+async def _stream_assistant(record, config, client, model_context, emit, exposure):
+    snapshot = exposure.snapshot(model_context.tools, record)
+
+    def restrict(definitions, allowed):
+        nonlocal snapshot
+        snapshot = snapshot.restrict(definitions, allowed)
+        exposure.request_count = len(definitions)
+
+    with record.request(client), observe_functions(restrict, exposure.choice):
         done = await _consume_stream(record, config, client, model_context, emit)
     record.usages[-1] = done.usage
-    return done
+    return done, snapshot
 
 
 async def _consume_stream(record, config, client, model_context, emit):
@@ -252,7 +264,7 @@ async def _consume_stream(record, config, client, model_context, emit):
     done = None
     kinds = {}
     options = config.request_options
-    if options and options.tool_choice is not None and not model_context.tools:
+    if options and options.tool_choice in ("auto", "none") and not model_context.tools:
         options = options.model_copy(update={"tool_choice": None})
     async with _model_stream(
         client.stream(config.model, model_context, options), record
@@ -327,7 +339,7 @@ def classify_response(message, history, used_call_ids):
 
 
 async def execute_tool_calls(
-    calls, context, executor, tool_context, timeout, record, emit
+    calls, context, executor, tool_context, timeout, record, emit, snapshot
 ):
     for call in calls:
         await _checkpoint()
@@ -360,7 +372,7 @@ async def execute_tool_calls(
             record.tool_count += 1
             result = await executor.execute(
                 call,
-                context.active_tools,
+                snapshot.allowed,
                 call_context,
                 timeout=timeout,
                 **({"before_tool": context.before_tool} if context.before_tool else {}),
@@ -372,8 +384,9 @@ async def execute_tool_calls(
             wrapped = tool_message
             record.pending.pop(0)
             record.dispatched = False
-            if context.skills:
-                context.skills.committed(context.active_tools, record, call, wrapped)
+            context.exposure.committed(snapshot, call, wrapped)
+            if context.skills and snapshot.allowed.contains(call.name):
+                context.skills.committed(snapshot.allowed, record, call, wrapped)
             emit(MessageCommitted(record.run_id, record.turn, wrapped))
         except BaseException as exc:
             record.finish(_reason(exc))
@@ -402,10 +415,16 @@ async def _agent_loop(
     transform_context: TransformContext = default_transform_context,
     convert_to_llm: ConvertToLlm = default_convert_to_llm,
 ) -> AgentResult:
-    context = replace(context, run_messages=record.messages)
+    exposure = context.exposure or RunExposure(
+        context.active_tools,
+        config.tool_exposure,
+        config.request_options.tool_choice if config.request_options else None,
+    )
+    context = replace(context, run_messages=record.messages, exposure=exposure)
     run_id = record.run_id
     for turn in range(1, config.max_turns + 1):
         await _checkpoint()
+        exposure.advance()
         record.turn = turn
         record.turn_attempt_start = record.compaction_attempts
         reason = "internal_error"
@@ -434,8 +453,8 @@ async def _agent_loop(
             if not prepare_context:
                 await _checkpoint()
             try:
-                response = await _stream_assistant(
-                    record, config, model_client, model_context, emit
+                response, snapshot = await _stream_assistant(
+                    record, config, model_client, model_context, emit, exposure
                 )
             except ContextOverflow:
                 if not prepare_context or not config.context.auto:
@@ -443,8 +462,8 @@ async def _agent_loop(
                 model_context = await prepare_context(
                     context, record, emit, overflow=True
                 )
-                response = await _stream_assistant(
-                    record, config, model_client, model_context, emit
+                response, snapshot = await _stream_assistant(
+                    record, config, model_client, model_context, emit, exposure
                 )
             await _checkpoint()
             reason, calls = classify_response(
@@ -468,6 +487,7 @@ async def _agent_loop(
                         config.tool_timeout,
                         record,
                         emit,
+                        snapshot,
                     )
                 # A listener may already have cancelled while the turn was open.
                 if asyncio.current_task().cancelling():
@@ -483,6 +503,7 @@ async def _agent_loop(
             AgentContextError,
             ModelError,
             ToolTimeoutError,
+            ToolUncertainError,
         ) as exc:
             if isinstance(exc, (AgentContextError, ModelCompatibilityError)):
                 record.diagnostic = str(exc)

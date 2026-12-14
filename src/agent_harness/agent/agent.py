@@ -25,6 +25,7 @@ from agent_harness.llm.history import validate_tool_history
 from agent_harness.llm.types import ModelConfig
 from agent_harness.skills import SkillError
 from agent_harness.tools import ActiveToolSet, ToolContext, ToolExecutor
+from agent_harness.tools.exposure import ExposureStatus, RunExposure, check_policy
 
 from .context import (
     ActiveHistory,
@@ -108,6 +109,8 @@ class Agent:
         transform_context: TransformContext | None = None,
         convert_to_llm: ConvertToLlm | None = None,
     ):
+        self._exposure = None
+        self._last_tool_count = 0
         self._skills = None
         self._credentials = credentials
         self._hooks = HookDispatcher()
@@ -139,7 +142,7 @@ class Agent:
 
     @property
     def is_running(self) -> bool:
-        return self._state.is_running
+        return self._state.is_running or self._maintenance is not None
 
     @property
     def requires_recovery(self) -> bool:
@@ -229,7 +232,7 @@ class Agent:
         return message.id
 
     def _idle(self):
-        if self._state.is_running:
+        if self.is_running:
             raise AgentBusyError("Agent is busy.")
 
     def _ready(self):
@@ -239,6 +242,25 @@ class Agent:
             raise AgentRecoveryRequiredError(
                 "Resolve the interrupted tool batch first."
             )
+
+    @property
+    def exposure_status(self):
+        if self._exposure:
+            return self._exposure.status()
+        return ExposureStatus(
+            self._config.tool_exposure, request_count=self._last_tool_count
+        )
+
+    def tool_catalog(self):
+        return self._tools.catalog()
+
+    def _new_exposure(self):
+        options = self._config.request_options
+        return RunExposure(
+            self._tools,
+            self._config.tool_exposure,
+            options.tool_choice if options else None,
+        )
 
     def _preflight(self, config, tools, messages):
         # Custom projections may remove tool history. Check their real output at dispatch.
@@ -253,7 +275,11 @@ class Agent:
         check(
             config.model,
             config.request_options,
-            has_tools=bool(tools.list_names()),
+            has_tools=check_policy(
+                tools,
+                config.tool_exposure,
+                config.request_options.tool_choice if config.request_options else None,
+            ),
             messages=visible,
         )
 
@@ -294,7 +320,7 @@ class Agent:
             if any(t.definition.name == "load_skill" for t in tools):
                 raise SkillError("Conflicting tool: load_skill")
             tools.append(runtime.loader)
-        active = ActiveToolSet(tools)
+        active = self._tools.derive(tools)
         self._preflight(self._config, active, self._state.messages)
         self._tools = active
         self._skills = runtime
@@ -322,6 +348,18 @@ class Agent:
 
     def set_active_tools(self, active_tools: ActiveToolSet):
         self._idle()
+        self._install_tools(active_tools)
+
+    async def maintain_tools(self, operation):
+        """Serialize an application catalog update with all history operations."""
+        self._ready()
+
+        def install(active):
+            self._install_tools(active, maintenance=True)
+
+        return await self._maintain(operation(self._tools, install))
+
+    def _install_tools(self, active_tools, *, maintenance=False):
         if not isinstance(active_tools, ActiveToolSet):
             raise TypeError("Expected an ActiveToolSet.")
         if (
@@ -331,7 +369,19 @@ class Agent:
         ):
             raise SkillError("Conflicting tool: load_skill")
         if hasattr(self, "_config"):
-            self._preflight(self._config, active_tools, self._state.messages)
+            config = self._config
+            options = config.request_options
+            if maintenance and options and options.tool_choice is not None:
+                # Maintenance can temporarily remove a mandatory function.
+                # Keep the real choice untouched for run preflight and dispatch.
+                config = config.model_copy(
+                    update={
+                        "request_options": options.model_copy(
+                            update={"tool_choice": None}
+                        )
+                    }
+                )
+            self._preflight(config, active_tools, self._state.messages)
         self._tools = active_tools
 
     def set_system_prompt(self, prompt: str | None):
@@ -477,6 +527,7 @@ class Agent:
             run_messages,
             self._before_tool if self._hooks.has(HookType.BEFORE_TOOL_CALL) else None,
             self._skills,
+            self._exposure,
         )
 
     def append_message(self, message):
@@ -537,6 +588,8 @@ class Agent:
                     validate_projection,
                 )
                 context = replace(context, messages=messages)
+            if context.exposure is None:
+                context = replace(context, exposure=self._new_exposure())
             ctx = await build_model_context(context, self._transform, self._convert)
         except HookFailure as exc:
             raise HookContextError(str(exc)) from None
@@ -716,6 +769,8 @@ class Agent:
         before = self._measure(ctx)
         emit(ContextUsageUpdated(before))
         exceeded = before.remaining is not None and before.remaining < 0
+        if before.hard is not None and before.tools > before.hard:
+            raise AgentContextError("Tool definitions alone exceed the input budget.")
         threshold = before.threshold is not None and before.total > before.threshold
         if (
             overflow
@@ -871,7 +926,8 @@ class Agent:
         config = deepcopy(self._config)
         run_id = str(uuid4())
         record = _Record(run_id)
-        context = self._context(record.messages)
+        exposure = self._new_exposure()
+        context = replace(self._context(record.messages), exposure=exposure)
 
         def emit(progress):
             self._observe(progress)
@@ -925,6 +981,7 @@ class Agent:
         state.turn_index = 0
         state.last_result = None
         self._record = record
+        self._exposure = exposure
         task = self._task = asyncio.create_task(execute())
         try:
             emit(RunStart(run_id))
@@ -948,6 +1005,9 @@ class Agent:
         finally:
             self._task = None
             self._record = None
+            self._last_tool_count = exposure.request_count
+            exposure.clear()
+            self._exposure = None
             if self._skills:
                 self._skills.clear()
             state.current_run_id = None

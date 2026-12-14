@@ -36,6 +36,17 @@ python -m ruff format --check .
 
 参见[架构说明](docs/architecture.md)、[开发路线图](docs/roadmap.md)和[开发约定](AGENTS.md)。
 
+## 使用 MCP 工具
+
+可选安装官方 SDK，运行本机双服务演示。演示使用脚本化模型，无需模型密钥。
+
+```powershell
+python -m pip install -e ".[dev,tui,mcp]"
+python -X utf8 examples/mcp_demo/run_demo.py
+```
+
+只在可信 TOML 中显式启用服务。stdio 会立即执行指定程序。Ask 模式在每次实际工具调用前另行审批。通过 `/mcp` 查看服务、刷新、重连或切换工具。Phase 13.2 增加默认关闭的 `resources_enabled` 和 `prompts_enabled`。开启后可通过 `/resources`、`/templates`、`/prompts` 预览外部内容，TUI 用 Ctrl+G 保留当前草稿。离线演示运行 `python -X utf8 -m examples.mcp_demo.capabilities`。参见[配置、安全与 SDK 示例](docs/mcp.md)。
+
 ## 使用 Textual 全屏界面
 
 完成下方首次配置后，可选择打开全屏对话。在源码目录安装，进入实际工作目录后启动。
@@ -157,6 +168,12 @@ agent-harness chat --extension ./examples/extension_demo/demo_extension.py --ena
 ```
 
 输入 `/extensions` 查看来源及实际启用状态，`/ext-status` 查看本次启动后观察到的调用。Ask 模式仍需要单次审批。只传 `--extension` 会加载监听器和命令，工具默认关闭。可信全局配置、项目目录授权与 SDK 示例见[扩展开发说明](docs/extensions.md)。
+
+## 按需发现工具
+
+现有工具仍默认直接提供给模型。用 `@tool(exposure="deferred")` 或 MCP Server 的 `exposure = "deferred"` 显式启用按需发现。模型可以搜索已启用的工具，在后续请求取得定义，实际调用仍需独立授权。运行 `python -X utf8 -m examples.tool_discovery_demo.run_demo` 可离线验证。详见[工具发现、预算和执行边界](docs/tool-discovery.md)。
+
+Phase 13.4 在动态刷新及重连时保留 SDK 选定的工具子集和单工具暴露策略。模型资源请求遇到结果不确定的传输故障时暂停批次，先核实外部状态再恢复。运行 `python -X utf8 -m examples.tool_discovery_demo.relevance` 可离线检查多服务同名工具的搜索结果。
 
 ## 定义和执行本地工具
 

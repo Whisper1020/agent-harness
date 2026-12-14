@@ -23,5 +23,9 @@
 | 11.3 Skill System | 可信发现、按需加载、显式任务、技能快照与批次压缩保护 | 已实现，动态目录与快照边界已复测。官方 Responses 四组对照通过，唯一技能组首次 model_error 后复测通过 |
 | 12.1 TUI Integration | 可选 Textual 前端、事件驱动的流式对话、工具、内联审批、取消和会话恢复 | 已实现，离线与官方 Responses 验收通过，Windows Terminal 人工体验待验证 |
 | 12.2 TUI 交互完善 | 共享命令、模型与会话选择、分支和 Fork 定位、逐项审批与 Diff、上下文、技能、扩展、独立队列计数和路径补全 | 已实现，离线与官方 Responses 场景已验证，Windows Terminal 人工体验待验证 |
+| 13.1 MCP Core Integration | 官方 SDK v2、可信 stdio 和 Streamable HTTP、工具目录与适配、共享权限和会话恢复、/mcp | 已实现，详见 [MCP](mcp.md) |
+| 13.2 MCP Capability & Management | 资源与模板、Prompt 预览、工具开关、动态连接、事务刷新、变更提醒 | 已实现，详见 [MCP](mcp.md) |
+| 13.3 Tool Discovery & Exposure | 通用工具搜索、Run 级按需暴露、请求快照、预算与协议验证 | 已实现，详见 [工具发现](tool-discovery.md) |
+| 13.4 MCP & Tool System Stabilization | 动态选择范围、重连与强制选项、资源故障恢复、多服务搜索精度 | 已实现，详见 [MCP](mcp.md) 和 [工具发现](tool-discovery.md) |
 
-MCP、Memory 等后续机制保留，未在 12.2 展开。
+Phase 14 的范围待另行讨论。

@@ -1,6 +1,7 @@
 import asyncio
 import json
 from concurrent.futures import Future
+from dataclasses import replace
 from typing import Annotated, Literal
 
 from pydantic import Field
@@ -36,6 +37,7 @@ class Builtins:
         self.excluded_env = {k.upper() for k in excluded_env}
         self.registry = ToolRegistry()
         self.extension_tools = frozenset()
+        self.mcp = None
 
         @tool
         def read(
@@ -129,12 +131,14 @@ class Builtins:
             )
 
         for item in (read, write, edit, shell):
-            self.registry.register(item)
+            self.registry.register(replace(item, source="builtin"))
 
     def active(self):
         names = ["read"] if self.mode == "read-only" else self.registry.list_names()
         if self.mode == "read-only" and self.registry.contains("load_skill"):
             names.append("load_skill")
+        if self.mcp and self.mode != "read-only":
+            return self.mcp.combine(self.registry.select(names))
         return self.registry.select(names)
 
     def description(self):
@@ -154,6 +158,19 @@ class Builtins:
         message = exc.strerror if isinstance(exc, OSError) else str(exc)
         return result(self.redact(message or "File operation failed."), error=True)
 
+    async def authorize_external(self, name, operation, preview, notify):
+        """User-initiated access. No synthetic model call or history entry."""
+        if self.mode == "auto-approve":
+            return True
+        if self.mode != "ask" or self.broker is None or notify is None:
+            return False
+        return (
+            await self.broker.request(
+                "", name, self.workspace.root, operation, self.redact(preview), notify
+            )
+            is True
+        )
+
     async def check(self, call, validated_args, context):
         name = call.name
         if context.cwd.resolve() != self.workspace.root:
@@ -163,17 +180,32 @@ class Builtins:
         ):
             return PermissionDecision(False)
         extension = name in self.extension_tools
-        if not extension and not self.registry.contains(name):
+        external = context.external_source
+        search = context.internal_search
+        if (
+            not search
+            and not external
+            and not extension
+            and not self.registry.contains(name)
+        ):
             return PermissionDecision(False)
         forced = context.required_approval
-        readonly = name in ("read", "load_skill")
+        readonly = search or name in ("read", "load_skill")
         if readonly and not forced:
             return PermissionDecision(True)
         if not readonly and self.mode not in ("ask", "auto-approve"):
             return PermissionDecision(False)
         ask = self.mode == "ask" or bool(forced)
-        args = call.arguments if extension else validated_args.model_dump()
-        if name == "load_skill":
+        args = (
+            call.arguments
+            if extension or external or search
+            else validated_args.model_dump()
+        )
+        if search:
+            operation = "search local tool metadata"
+            state = None
+            preview = json.dumps(args, ensure_ascii=True)
+        elif name == "load_skill":
             operation = "load registered skill instructions"
             state = None
             preview = json.dumps(args, ensure_ascii=True)
@@ -187,8 +219,10 @@ class Builtins:
             operation = "read file"
             state = None
             preview = json.dumps(args, ensure_ascii=True)
-        elif extension:
-            operation = "execute trusted Python extension (current user privileges)"
+        elif extension or external:
+            operation = (
+                external or "execute trusted Python extension (current user privileges)"
+            )
             if forced:
                 args = argument_snapshot(validated_args)
             try:

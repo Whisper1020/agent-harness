@@ -13,6 +13,7 @@ from agent_harness.llm.auth import resolve_api_key
 from agent_harness.llm.client import ModelClient
 from agent_harness.llm.errors import CredentialError, ModelCompatibilityError
 from agent_harness.llm.types import RequestOptions
+from agent_harness.mcp import MCPError, MCPManager
 from agent_harness.session import AgentSession, SessionError, SessionManager
 from agent_harness.skills import SkillError, SkillRegistry
 from agent_harness.tools import ToolContext, ToolExecutor, ToolRegistry, tool
@@ -204,6 +205,13 @@ async def launch(args):
         )
 
     credentials = set()
+    if suite:
+        for server in config.mcp_servers.values():
+            if server.enabled:
+                credentials.update(server.secrets())
+                if server.bearer_token_env_var:
+                    suite.excluded_env.add(server.bearer_token_env_var.upper())
+        suite.secrets.update(credentials)
 
     def select(alias):
         model = config.select_model(alias)
@@ -249,7 +257,7 @@ async def launch(args):
         return await launch_selected(
             args, config, path, env_file, suite, select, home, manager, credentials
         )
-    except (SkillError, ExtensionError, ModelCompatibilityError) as exc:
+    except (SkillError, ExtensionError, ModelCompatibilityError, MCPError) as exc:
         print(safe(suite.redact(str(exc)) if suite else str(exc)), file=sys.stderr)
         return 2
     except (SessionError, OSError) as exc:
@@ -348,8 +356,11 @@ async def launch_selected(
             max_turns=args.max_turns
             if args.max_turns is not None
             else config.max_turns,
-            request_options=options,
+            request_options=options.model_copy(update={"tool_choice": None})
+            if getattr(options.tool_choice, "name", None)
+            else options,
             context=config.context,
+            tool_exposure=config.tool_exposure,
             application_prompt=project_prompt(
                 Path.cwd(), protected=(path, env_file), credentials=credentials
             ),
@@ -426,6 +437,26 @@ async def launch_selected(
             )
             if suite:
                 suite.extension_tools = frozenset(enabled)
+        if suite and config.mcp_servers:
+            suite.mcp = MCPManager(
+                config.mcp_servers,
+                base_dir=path.parent,
+                reserved=(*suite.registry.list_names(), *extensions.tool_names),
+                credentials=credentials,
+            )
+            await suite.mcp.start()
+            suite.mcp.bind(agent, suite)
+            for name, info in suite.mcp.status().items():
+                if info["error"]:
+                    print(safe(f"MCP {name}: {info['error']}"), file=sys.stderr)
+            active = suite.active()
+            if suite.mode != "read-only":
+                active = extensions.combine(active)
+            agent.set_active_tools(active)
+        if getattr(options.tool_choice, "name", None):
+            agent.set_config(
+                agent._config.model_copy(update={"request_options": options})
+            )
         return await serve(
             args,
             agent,
@@ -440,7 +471,11 @@ async def launch_selected(
             protected=(path, env_file),
         )
     finally:
-        extensions.dispose()
+        try:
+            if suite and suite.mcp:
+                await suite.mcp.close()
+        finally:
+            extensions.dispose()
 
 
 async def serve(

@@ -27,6 +27,12 @@ BUILTINS = (
     Command("/permission", "查看或切换权限", "[MODE]"),
     Command("/skills", "查看技能与目录状态", during_run=True),
     Command("/skill:", "选择技能并填写任务", "NAME TASK"),
+    Command(
+        "/mcp", "管理 MCP 服务器和工具", "[ACTION] [SERVER] [TOOL]", during_run=True
+    ),
+    Command("/resources", "浏览或预览外部资源", "[SERVER [URI]]"),
+    Command("/templates", "浏览资源模板", "[SERVER [TEMPLATE JSON]]"),
+    Command("/prompts", "浏览或预览外部提示", "[SERVER [NAME JSON]]"),
     Command("/extensions", "查看扩展、工具与 Hook", during_run=True),
     Command("/follow", "排队后续任务", "TEXT", True),
     Command("/cancel", "取消当前操作", during_run=True),

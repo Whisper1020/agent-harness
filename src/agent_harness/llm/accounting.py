@@ -30,3 +30,27 @@ def count_request(client, on_request):
     finally:
         on_request = None
         _on_submit.reset(token)
+
+
+# Optional per-task measurement for live comparisons. Do not store raw usage
+# objects in history or invent cache counts when the provider omits them.
+_cached = ContextVar("cached_input", default=None)
+
+
+@contextmanager
+def capture_cached_tokens():
+    values = []
+    token = _cached.set(values)
+    try:
+        yield values
+    finally:
+        _cached.reset(token)
+
+
+def observe_usage(usage):
+    values = _cached.get()
+    if values is not None:
+        details = getattr(usage, "input_tokens_details", None) or getattr(
+            usage, "prompt_tokens_details", None
+        )
+        values.append(getattr(details, "cached_tokens", None))

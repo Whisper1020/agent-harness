@@ -36,6 +36,22 @@ python -m ruff format --check .
 
 参见[架构说明](docs/architecture.md)、[开发路线图](docs/roadmap.md)和[开发约定](AGENTS.md)。
 
+## 使用长期记忆
+
+默认关闭。普通持久会话可在可信 TOML 中设置 `[memory]` 和 `enabled = true`。CLI 和 Textual 输入 `/memory` 查看、搜索和管理记录。用户级跨项目共享，项目级按工作目录隔离。启用后相关记忆可发送到模型服务，模型申请写入时需要独立确认。只允许读取可设 `write_policy = "disabled"`。
+
+```powershell
+python -X utf8 -m examples.memory_demo.run_demo
+python -X utf8 -m examples.memory_demo.runtime_demo
+python -X utf8 -m examples.memory_demo.extraction_demo
+```
+
+Phase 14.3–14.4 的提取和自动新增分别默认关闭。需要在上述配置之后另设 `[memory.extraction]` 和 `enabled = true`。默认每 5 个合格 Run 批量评估，启动时可处理此前授权的一批引用，可能产生额外模型费用。明确设置 `auto_add = true` 才允许新增有直接证据的低风险项目知识。`write_memory` 仍需独立确认。
+
+开启提取后，单次 `run` 成功时默认最多等待 5 秒让已调度的工作完成。对退出延迟敏感的脚本可在 `[memory.extraction]` 设置 `exit_timeout = 0`。未完成的授权引用可在后续启动时处理。已有 `/memory` 详情可查看自动提取的来源。撤回、冲突保护及局限见[长期记忆](docs/memory.md)。
+
+以上离线示例均使用临时库。详见[长期记忆配置、SDK 与删除边界](docs/memory.md)及[检索评估](examples/memory_demo/README.md)。
+
 ## 使用 MCP 工具
 
 可选安装官方 SDK，运行本机双服务演示。演示使用脚本化模型，无需模型密钥。

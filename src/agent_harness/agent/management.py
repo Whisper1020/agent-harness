@@ -90,6 +90,9 @@ def estimate(ctx, model, options, policy):
     messages = sum(
         estimate_message(m) for m in ctx.messages if not isinstance(m, SystemMessage)
     )
+    from agent_harness.core.estimation import reference_cost
+
+    messages += reference_cost(ctx.memory_reference)
     tools = sum(estimate_tool(t) for t in ctx.tools)
     return ContextUsage(
         systems,
@@ -195,6 +198,9 @@ def filtered_material(model_context, prior, older):
         for m in model_context.messages
         if m.id in ids and not isinstance(m, SystemMessage)
     ]
+    from agent_harness.memory.context import filtered_search, references
+
+    filtered_search(transcript, references(older))
     previous = None
     if prior is not None:
         summaries = [m for m in model_context.messages if m.id == prior]

@@ -56,6 +56,7 @@ class ModelConfig(BaseModel):
 class ModelContext(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[Message]
+    memory_reference: str = Field(default="", repr=False)
     tools: list[ToolDefinition] = Field(default_factory=list)
 
     @field_validator("tools")

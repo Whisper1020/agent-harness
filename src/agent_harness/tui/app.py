@@ -54,6 +54,9 @@ class HarnessApp(TerminalView):
         self.model = self.clean(adapter.model)
         self.mode = MODES[adapter.mode]
         self.pane = BottomPane(self)
+        from .memory import MemoryMenu
+
+        self.memory = MemoryMenu(self)
         self.mcp = MCPMenu(self)
         self._stale = set()
         self.queued = {}
@@ -337,6 +340,12 @@ class HarnessApp(TerminalView):
             if error:
                 self.pane.close()
                 self.call_later(self.note, error, error=True)
+                return
+            if name == "/memory" and not arg:
+                self.pane.close()
+                if self.editor.text.strip() == "/memory":
+                    self.editor.clear()
+                self.memory.open()
                 return
             if not arg and name in TITLES:
                 self.pane.open(name)

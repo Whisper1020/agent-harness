@@ -510,6 +510,9 @@ class SessionManager(_Writes):
             self.log.frozen = True
             raise SessionError("Invalid indexed session entry.") from exc
 
+    def message_index(self, message_id):
+        return self.entry_index(self._messages[message_id])
+
     def get_message(self, message_id):
         if message_id not in self._messages:
             raise SessionError("Unknown message.")

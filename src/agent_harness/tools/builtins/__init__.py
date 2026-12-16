@@ -135,6 +135,11 @@ class Builtins:
 
     def active(self):
         names = ["read"] if self.mode == "read-only" else self.registry.list_names()
+        if self.mode == "read-only" and self.registry.contains("search_memory"):
+            from agent_harness.memory.tools import SearchMemory
+
+            if type(self.registry.get("search_memory")) is SearchMemory:
+                names.append("search_memory")
         if self.mode == "read-only" and self.registry.contains("load_skill"):
             names.append("load_skill")
         if self.mcp and self.mode != "read-only":
@@ -184,13 +189,15 @@ class Builtins:
         search = context.internal_search
         if (
             not search
+            and not context.memory_review
+            and not context.memory_search
             and not external
             and not extension
             and not self.registry.contains(name)
         ):
             return PermissionDecision(False)
         forced = context.required_approval
-        readonly = search or name in ("read", "load_skill")
+        readonly = search or context.memory_search or name in ("read", "load_skill")
         if readonly and not forced:
             return PermissionDecision(True)
         if not readonly and self.mode not in ("ask", "auto-approve"):
@@ -201,7 +208,11 @@ class Builtins:
             if extension or external or search
             else validated_args.model_dump()
         )
-        if search:
+        if context.memory_review or context.memory_search:
+            operation = context.memory_review or "search long-term memory"
+            state = None
+            preview = json.dumps(args, ensure_ascii=False)
+        elif search:
             operation = "search local tool metadata"
             state = None
             preview = json.dumps(args, ensure_ascii=True)
@@ -262,12 +273,16 @@ class Builtins:
                 False, "Operation includes a configured credential."
             )
         if ask:
-            if forced:
+            if forced and not (
+                context.memory_review and forced == "Confirm long-term memory write"
+            ):
                 operation += " | Hook approval required: " + self.redact(forced)
             if not self.broker or not context.on_approval:
                 return PermissionDecision(
                     False,
-                    public_reason="Hook requires interactive approval."
+                    public_reason="Memory write requires interactive confirmation."
+                    if context.memory_review
+                    else "Hook requires interactive approval."
                     if forced
                     else "Interactive approval required.",
                 )

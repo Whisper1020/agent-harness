@@ -16,3 +16,6 @@ class ToolContext:
     external_source: str | None = None
     call_id: str | None = None
     internal_search: bool = False
+    memory_review: str | None = None
+    memory_search: bool = False
+    memory_confirmed: bool = False

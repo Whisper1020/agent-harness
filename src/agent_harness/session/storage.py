@@ -8,15 +8,19 @@ from pathlib import Path
 from uuid import UUID
 
 from agent_harness.agent.errors import PersistenceError
+from agent_harness.core.workspace import workspace_id
 
 
 class SessionError(PersistenceError):
     pass
 
 
+class SessionLocked(SessionError):
+    """A live writer can release this lock later."""
+
+
 def workspace_dir(home, cwd):
-    canonical = os.path.normcase(str(Path(cwd).resolve()))
-    return Path(home) / "sessions" / hashlib.sha256(canonical.encode()).hexdigest()
+    return Path(home) / "sessions" / workspace_id(cwd)
 
 
 def session_path(directory, session_id):
@@ -86,7 +90,7 @@ class Log:
                 fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             self.lock.close()
-            raise SessionError("Session is locked by another writer.") from None
+            raise SessionLocked("Session is locked by another writer.") from None
         try:
             flags = os.O_RDWR | os.O_APPEND | (os.O_CREAT | os.O_EXCL if create else 0)
             flags |= getattr(os, "O_BINARY", 0)

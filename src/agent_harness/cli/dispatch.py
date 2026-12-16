@@ -10,6 +10,9 @@ class Dispatch:
     def __init__(
         self, agent, alias, models, select, *, suite=None, session=None, extensions=None
     ):
+        from .memory import Management
+
+        self.memory = Management(agent)
         self.agent = agent
         self.alias = alias
         self.models = models
@@ -45,6 +48,7 @@ class Dispatch:
                 "/name",
                 "/compact",
                 "/permission",
+                "/memory",
             }
             or cmd.source == "extension"
         ):
@@ -77,6 +81,8 @@ class Dispatch:
         if name == "/reset":
             self.agent.reset()
             return "Conversation reset."
+        if name == "/memory":
+            return self.memory.command(arg)
         if name == "/skills":
             return self.agent.describe_skills()
         if name == "/mcp":

@@ -23,6 +23,20 @@ class AgentSession:
             manager, manager.head, override=override, seed=not manager.entry_count
         )
 
+        self.scheduler = None
+        self._refusal_listener = None
+        memory = agent.memory_manager
+        if memory and memory.has_workspace and memory.config.extraction.enabled:
+            from agent_harness.memory.scheduling import MemoryScheduler
+
+            self.scheduler = MemoryScheduler(self)
+        elif memory and memory.has_workspace:
+            from agent_harness.memory.scheduling import record_refusal
+
+            self._refusal_listener = agent.subscribe(
+                lambda event: record_refusal(self, event)
+            )
+
     def ready(self):
         if (
             self.agent.is_running
@@ -36,6 +50,8 @@ class AgentSession:
     def _activate(
         self, manager, head, *, override=None, navigate=False, fork=False, seed=False
     ):
+        if self.agent.memory_manager:
+            self.agent.memory_manager.check_workspace(manager.cwd)
         manager.log.ensure_writable()
         writer = _BoundSink(manager)
         record = manager.model_at(head)
@@ -191,4 +207,13 @@ class AgentSession:
         )
 
     def close(self):
+        if self.scheduler:
+            self.scheduler.close()
+        if self._refusal_listener:
+            self._refusal_listener()
         self.manager.close()
+
+    async def aclose(self):
+        self.close()
+        if self.scheduler:
+            await self.scheduler.wait_idle()

@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from .core.tool_types import ExposurePolicy
 from .llm.types import ContextPolicy, ModelConfig, ProviderConfig, RequestOptions
 from .mcp.config import ServerConfig, ServerName
+from .memory.config import MemoryConfig
 
 
 class SkillConfig(BaseModel):
@@ -27,6 +28,7 @@ class ExtensionConfig(BaseModel):
 
 class AppConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    memory: MemoryConfig = MemoryConfig()
     tool_exposure: ExposurePolicy = ExposurePolicy()
     mcp_servers: dict[ServerName, ServerConfig] = Field(default_factory=dict)
     skills: SkillConfig = SkillConfig()
@@ -49,6 +51,11 @@ class AppConfig(BaseModel):
                 raise ValueError("provider ID mismatch or unsupported API protocol")
         if any(model.provider not in self.providers for model in self.models.values()):
             raise ValueError("model references an unknown provider")
+        if (
+            self.memory.extraction.model
+            and self.memory.extraction.model not in self.models
+        ):
+            raise ValueError("unknown memory extraction model alias")
         if self.default_model is not None and self.default_model not in self.models:
             raise ValueError("unknown default model alias")
         return self
@@ -79,6 +86,7 @@ def load_config(path: Path) -> AppConfig:
         "extensions",
         "skills",
         "mcp_servers",
+        "memory",
         "tool_exposure",
     }:
         raise ValueError("unknown top-level configuration field")
@@ -105,6 +113,7 @@ def load_config(path: Path) -> AppConfig:
         fields["id"] = alias
     try:
         return AppConfig(
+            memory=data.get("memory", {}),
             tool_exposure=data.get("tool_exposure", {}),
             mcp_servers=data.get("mcp_servers", {}),
             skills=data.get("skills", {}),

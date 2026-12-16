@@ -27,5 +27,7 @@
 | 13.2 MCP Capability & Management | 资源与模板、Prompt 预览、工具开关、动态连接、事务刷新、变更提醒 | 已实现，详见 [MCP](mcp.md) |
 | 13.3 Tool Discovery & Exposure | 通用工具搜索、Run 级按需暴露、请求快照、预算与协议验证 | 已实现，详见 [工具发现](tool-discovery.md) |
 | 13.4 MCP & Tool System Stabilization | 动态选择范围、重连与强制选项、资源故障恢复、多服务搜索精度 | 已实现，详见 [MCP](mcp.md) 和 [工具发现](tool-discovery.md) |
-
-Phase 14 的范围待另行讨论。
+| 14.1 Memory Core & Storage | 显式 SDK、SQLite、用户与项目隔离、来源、版本、删除、基础关键词检索和 Markdown 导出 | 已实现，详见[长期记忆](memory.md) |
+| 14.2 Memory Retrieval & Context Integration | 有界检索、运行快照、上下文预算、搜索与确认写入、/memory | 已实现，见[长期记忆](memory.md) |
+| 14.3 Automatic Memory Extraction & Consolidation | 可选后台批处理、证据校验、语义去重、受控项目新增与独立统计 | 已实现，见[长期记忆](memory.md)和[评估示例](../examples/memory_demo/README.md) |
+| 14.4 Memory Reliability, Privacy & Quality Stabilization | 可见性校验、跨配置撤回、限时退出、逐条故障隔离、冲突保护及分层评估 | 已实现，见[长期记忆](memory.md)和[评估示例](../examples/memory_demo/README.md) |

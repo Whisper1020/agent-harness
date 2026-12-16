@@ -48,7 +48,11 @@ from .openai_transport import sdk_client
 def _history(context: ModelContext) -> list[dict]:
     validate_tool_history(context.messages)
     messages = []
+    reference = context.memory_reference
     for msg in context.messages:
+        if reference and msg.role != "system":
+            messages.append({"role": "user", "content": reference})
+            reference = ""
         text = "".join(b.text for b in msg.content if isinstance(b, TextBlock))
         item = {"role": msg.role, "content": text}
         if isinstance(msg, ToolResultMessage):

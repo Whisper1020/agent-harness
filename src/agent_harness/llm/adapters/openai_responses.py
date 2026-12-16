@@ -111,7 +111,11 @@ def _build_request(model, provider, context, options):
         snapshot.update(b"]")
         return snapshot.hexdigest()
 
+    reference = context.memory_reference
     for msg in context.messages:
+        if reference and msg.role != "system":
+            append(dict(role="user", content=reference))
+            reference = ""
         if isinstance(msg, AssistantMessage):
             data = msg.provider_data
             if (

@@ -104,6 +104,8 @@ class Agent:
         tool_context: ToolContext,
         *,
         estimator=estimate,
+        memory_manager=None,
+        memory_tools: bool = True,
         credentials=(),
         system_prompt: str | None = None,
         transform_context: TransformContext | None = None,
@@ -128,6 +130,19 @@ class Agent:
         self._tool_context = tool_context
         self._transform = transform_context or default_transform_context
         self._convert = convert_to_llm or default_convert_to_llm
+        self._memory_manager = memory_manager
+        self._run_memory = None
+        self._memory_tools = {}
+        if memory_manager and memory_manager.scopes:
+            memory_manager.check_workspace(tool_context.cwd)
+            if memory_tools and config.model.supports_tools is not False:
+                from agent_harness.memory.tools import build_tools
+
+                tools = build_tools(memory_manager, self, credentials)
+                self._memory_tools = {t.definition.name: t for t in tools}
+                active_tools = active_tools.derive(
+                    [*(active_tools.get(n) for n in active_tools.list_names()), *tools]
+                )
         self.set_active_tools(active_tools)
         self.set_config(config)
         self.set_system_prompt(system_prompt)
@@ -251,6 +266,15 @@ class Agent:
             self._config.tool_exposure, request_count=self._last_tool_count
         )
 
+    @property
+    def memory_manager(self):
+        """Borrowed from the caller. The Agent never closes the manager."""
+        return self._memory_manager
+
+    @property
+    def memory_snapshot(self):
+        return self._run_memory.snapshot if self._run_memory else None
+
     def tool_catalog(self):
         return self._tools.catalog()
 
@@ -362,6 +386,18 @@ class Agent:
     def _install_tools(self, active_tools, *, maintenance=False):
         if not isinstance(active_tools, ActiveToolSet):
             raise TypeError("Expected an ActiveToolSet.")
+        from agent_harness.memory.tools import SearchMemory, WriteMemory
+
+        for name in active_tools.list_names():
+            tool = active_tools.get(name)
+            if name in self._memory_tools or type(tool) in (SearchMemory, WriteMemory):
+                original = self._memory_tools.get(name)
+                if (
+                    original is None
+                    or type(tool) is not type(original)
+                    or tool.handler is not original.handler
+                ):
+                    raise ValueError("Conflicting memory tool binding.")
         if (
             self._skills
             and active_tools.contains("load_skill")
@@ -576,8 +612,10 @@ class Agent:
         return deepcopy(self._compaction)
 
     async def _model_context(self, context):
+        from agent_harness.memory.context import history_projection
         from agent_harness.skills.runtime import mark_history
 
+        context = await history_projection(context, self._memory_manager)
         filtered = self._hooks.has(HookType.TRANSFORM_CONTEXT)
         try:
             if filtered:
@@ -778,7 +816,14 @@ class Agent:
             >= self._config.context.max_attempts_per_turn
         ):
             raise AgentContextError("Compaction attempt limit reached for this turn.")
-        should_compact = self._config.context.auto and (overflow or threshold)
+        # On capacity recovery first remove optional references if that was
+        # the only additional pressure. Keep the one-retry rule.
+        retry_without_memory = bool(
+            overflow and self.memory_snapshot and self.memory_snapshot.estimated_tokens
+        )
+        should_compact = self._config.context.auto and (
+            (overflow and not retry_without_memory) or threshold
+        )
         verify_instructions(ctx, record.task_instructions, self.active_skills)
         if should_compact:
             try:
@@ -816,6 +861,15 @@ class Agent:
             )
         if exceeded:
             raise AgentContextError("Estimated input exceeds hard budget.")
+        if self._run_memory:
+            await self._run_memory.apply(
+                ctx, context, record, self._measure, self._credentials, overflow
+            )
+            final = self._measure(ctx)
+            if final.remaining is not None and final.remaining < 0:
+                raise AgentContextError("Estimated input exceeds hard budget.")
+            if ctx.memory_reference or final != before:
+                emit(ContextUsageUpdated(final))
         self._history.ensure_writable()
         return ctx
 
@@ -982,6 +1036,10 @@ class Agent:
         state.last_result = None
         self._record = record
         self._exposure = exposure
+        if self._memory_manager and self._memory_manager.scopes:
+            from agent_harness.memory.context import RunMemory
+
+            self._run_memory = RunMemory(self._memory_manager, run_id)
         task = self._task = asyncio.create_task(execute())
         try:
             emit(RunStart(run_id))
@@ -1008,6 +1066,7 @@ class Agent:
             self._last_tool_count = exposure.request_count
             exposure.clear()
             self._exposure = None
+            self._run_memory = None
             if self._skills:
                 self._skills.clear()
             state.current_run_id = None

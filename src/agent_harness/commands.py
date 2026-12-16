@@ -25,6 +25,7 @@ BUILTINS = (
     Command("/tree", "切换当前会话的分支", "[ID|root]"),
     Command("/fork", "从节点创建独立会话", "[ID|root]"),
     Command("/permission", "查看或切换权限", "[MODE]"),
+    Command("/memory", "查看或管理长期记忆", "[操作]"),
     Command("/skills", "查看技能与目录状态", during_run=True),
     Command("/skill:", "选择技能并填写任务", "NAME TASK"),
     Command(

@@ -350,6 +350,29 @@ async def launch_selected(
     registry = ToolRegistry()
     if args.demo_tools:
         registry.register(multiply)
+    memory = None
+    if config.memory.enabled and not args.no_session and not args.demo_tools:
+        from agent_harness.memory import MemoryManager
+
+        # Use a trusted default even on resume. The historical model alias is
+        # only a foreground selection, never authority to route auxiliary data.
+        settings = config.memory
+        if settings.extraction.enabled:
+            target = settings.extraction.model or args.model or config.default_model
+            options_update = {"model": target, "enabled": bool(target)}
+            if (args.permission_mode or config.permission_mode) == "read-only":
+                options_update["auto_add"] = False
+            settings = settings.model_copy(
+                update={
+                    "extraction": settings.extraction.model_copy(update=options_update)
+                }
+            )
+        memory = MemoryManager(
+            workspace=Path.cwd(),
+            config=settings,
+            actor="user",
+            extraction_allowed=lambda: load_config(path) == config,
+        )
     agent = Agent(
         AgentConfig(
             model=model,
@@ -370,8 +393,18 @@ async def launch_selected(
         suite.active() if suite else registry.select(registry.list_names()),
         ToolContext(Path.cwd()),
         credentials=credentials,
+        **(
+            {"memory_manager": memory, "memory_tools": suite is not None}
+            if memory
+            else {}
+        ),
     )
+    memory_tools = agent._memory_tools if memory else {}
     if suite:
+        for item in memory_tools.values():
+            suite.registry.register(item)
+        if memory_tools:
+            agent.set_active_tools(suite.active())
         skills = SkillRegistry(credentials=credentials)
         settings = config.skills
         if settings.global_directory:
@@ -399,7 +432,15 @@ async def launch_selected(
     elif args.skill or args.skill_dir or args.trust_project_skills:
         raise SkillError("Skills unavailable with --no-tools or --demo-tools.")
     extensions = ExtensionManager(
-        reserved_tools={"read", "write", "edit", SHELL, "multiply", "load_skill"}
+        reserved_tools={
+            "read",
+            "write",
+            "edit",
+            SHELL,
+            "multiply",
+            "load_skill",
+            *memory_tools,
+        }
     )
     try:
         cwd = Path.cwd()
@@ -476,6 +517,8 @@ async def launch_selected(
                 await suite.mcp.close()
         finally:
             extensions.dispose()
+            if memory:
+                memory.close()
 
 
 async def serve(
@@ -506,7 +549,12 @@ async def serve(
         if args.mode == "run":
             if suite:
                 print(safe(suite.description()), file=sys.stderr)
-            return await run_once(agent, args.prompt, stream=args.stream)
+            result = await run_once(agent, args.prompt, stream=args.stream)
+            if result == 0 and session and session.scheduler:
+                # Give normal threshold / startup work a bounded opportunity.
+                # Never force an underfilled batch, or wait after cancellation.
+                await session.scheduler.drain_on_exit()
+            return result
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             print(
                 "Interactive chat needs a terminal. Use agent-harness run for scripts.",
@@ -555,7 +603,7 @@ async def serve(
         )
     finally:
         if session:
-            session.close()
+            await session.aclose()
 
 
 def main(argv=None):

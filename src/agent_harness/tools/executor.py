@@ -70,13 +70,27 @@ class ToolExecutor:
             return _failure(
                 "permission_denied", "External tools require a permission policy."
             )
+        from agent_harness.memory.tools import SearchMemory, WriteMemory
+
         from .search import SearchTool
+
+        review = None
+        if type(tool) is WriteMemory:
+            review = await asyncio.to_thread(tool.review, arguments)
+            if isinstance(review, ToolResult):
+                return review
+            forced = True
 
         context = replace(
             context,
             external_source=tool.external_source,
             call_id=call.id,
             internal_search=type(tool) is SearchTool,
+            memory_review=review,
+            memory_search=type(tool) is SearchMemory,
+            memory_confirmed=False,
+            required_approval=context.required_approval
+            or ("Confirm long-term memory write" if review else None),
         )
         if self.permission_policy is not None:
             try:
@@ -100,14 +114,20 @@ class ToolExecutor:
                     "permission_denied",
                     decision.public_reason or "Permission denied for this operation.",
                 )
-            context = replace(context, approved_state=decision.approved_state)
+            context = replace(
+                context,
+                approved_state=decision.approved_state,
+                memory_confirmed=bool(review and decision.user_approved is True),
+            )
 
         if forced and (
             self.permission_policy is None or decision.user_approved is not True
         ):
             return _failure(
                 "permission_denied",
-                "Hook requires explicit user approval. No confirmation received.",
+                "Memory write requires confirmation."
+                if review
+                else "Hook requires explicit user approval. No confirmation received.",
             )
         if tool.available and not tool.available():
             return _failure(
@@ -127,4 +147,9 @@ class ToolExecutor:
             raise asyncio.CancelledError
         if deadline.expired():
             raise ToolTimeoutError("Tool deadline expired.")
-        return normalize_result(value)
+        result = normalize_result(value)
+        if result.details and type(tool) is not SearchMemory:
+            from agent_harness.memory.context import META
+
+            result.details.pop(META, None)
+        return result

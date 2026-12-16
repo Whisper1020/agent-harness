@@ -11,6 +11,8 @@ from textual.widgets.option_list import Option
 
 PAGE = 40
 TITLES = {
+    "memory_menu": "长期记忆",
+    "memory_form": "编辑记忆",
     "mcp_menu": "MCP",
     "mcp_form": "JSON",
     "/model": "选择模型",
@@ -366,7 +368,11 @@ class BottomPane:
         self.page_by(0)
 
     def page_by(self, delta):
-        query = "" if self.kind == "mcp_form" else self.search.value.casefold()
+        query = (
+            ""
+            if self.kind in ("mcp_form", "memory_form")
+            else self.search.value.casefold()
+        )
         matches = [
             i
             for i in self.items
@@ -400,7 +406,9 @@ class BottomPane:
         kind = self.kind
         value = item.value
         self.close(restore=False)
-        if kind in ("mcp_menu", "mcp_form"):
+        if kind in ("memory_menu", "memory_form"):
+            app.memory.choose(value, self.search.value)
+        elif kind in ("mcp_menu", "mcp_form"):
             app.mcp.choose(value, self.search.value)
         elif kind == "path":
             if app.editor.cursor_location != app.editor.document.end:

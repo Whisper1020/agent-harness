@@ -4,6 +4,18 @@
 
 agent-harness 面向多种 Agent 应用，参考 Pi、Claude Code、Codex 和 Nanobot 的设计思想。已实现统一消息协议、模型交互层、工具执行系统、Agent Runtime 和实例级事件与交互控制。默认测试均可离线完成。
 
+## 长期记忆（Phase 14.1–14.4）
+
+可信应用通过 MemoryManager 显式提交 MemoryCandidate。管理器按 profile 和工作区绑定访问范围，校验来源和内容，在 SQLite 事务内检查重复、冲突及版本，提交后交付不可变 MemoryRecord。SQLite 是唯一权威数据源。关键词检索在授权范围内排序，Markdown 是单向导出视图。
+
+Session 和 Memory 共享工作区身份算法。MemoryManager 由可信宿主绑定，Agent 按 Run 选取有效常驻与相关记录，按请求批量复核版本。在常规历史投影、Hook、Skill、压缩和工具选择后，按剩余输入预算设置 ModelContext.memory_reference。Chat 和 Responses 在协议边界映射临时参考资料，后者将该资料纳入前缀摘要。
+
+search_memory 和 write_memory 经过已有执行器。搜索结果保留本地版本引用，摘要和跨 Run 投影隐藏其正文。写入必须经单次批准，SQLite 提交和 Session 结果提交彼此独立。默认关闭。详见[长期记忆](memory.md)。
+
+启用自动提取后，AgentSession 通过 RunStart / RunEnd 管理一个 MemoryScheduler。参考 [Pi 的生命周期事件](https://github.com/earendil-works/pi/blob/main/packages/agent/src/agent-loop.ts)和 [Codex 的限量领取与两阶段处理](https://github.com/openai/codex/blob/main/codex-rs/memories/README.md)，在同一 SQLite 中记录轻量引用。MemoryExtractor 从索引按需加载已授权消息，以无工具的 ModelClient 请求生成候选。MemoryConsolidator 先做确定性校验，必要时再批量比较相关记忆。MemoryManager 在同一事务内完成受控新增与进度提交。主循环、工具执行器、原始 JSONL 和 AgentResult 的协议不变。
+
+Phase 14.4 将检索用的用户输入与最终请求中的可见文本核对。自动提取按授权分区领取任务，按原始来源处理撤回。调度器用有限的会话内指纹拦截前后不一致的明确取值，整合器对正式记录核对主题、候选目标和版本。证据损坏按 Run 隔离。单次 CLI 在主任务成功后为已调度工作提供有限等待时间，SDK 仍由宿主控制关闭时机。
+
 ## 通用工具发现与请求边界（Phase 13.3–13.4）
 
 ToolRegistry 注册定义和处理函数，ActiveToolSet 表达配置启用范围。Agent 在每个 Run 上建立 RunExposure，按策略和实时来源状态生成候选。上下文转换、技能筛选、整体预算检查后，正式请求建立不可变声明和允许调用的执行映射。适配器在发出请求前用最终函数列表进一步收窄映射。Agent Loop 仅将该请求允许的集合交给原有 ToolExecutor，继续检查 Hook、权限、来源和可靠提交。

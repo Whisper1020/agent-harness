@@ -4,25 +4,43 @@
 
 `Python 3.12`　`asyncio`　`Chat Completions`　`Responses`　`MCP`　`SQLite`
 
-[快速开始](#快速开始) · [核心能力](#核心能力) · [运行架构](#运行架构) · [性能实测](#性能实测) · [开发文档](#开发文档)
+[运行实录](#运行实录) · [快速开始](#快速开始) · [核心能力](#核心能力) · [运行架构](#运行架构) · [性能实测](#性能实测) · [开发文档](#开发文档)
 
-<!-- 首页录屏位置。录制完成后替换下方示意图和图注，保留可复现的离线示例。 -->
-[![离线工具发现示意图：第一轮搜索 multiply，第二轮计算 123 × 456，第三轮返回 56088](docs/assets/tool-discovery.svg)](examples/tool_discovery_demo/run_demo.py)
+## 运行实录
 
-**计算 123 × 456 时，模型何时能调用乘法工具？** 这张[离线示例](examples/tool_discovery_demo/README.md)流程图展示了三轮请求。第一轮搜索，第二轮获得工具定义并执行计算，第三轮根据结果回答。
+同一商户重复投递了一笔支付，另一家商户恰好也使用了相同的事件 ID。Agent 通过 MCP 读取批次 `B-1042`，按商户和事件 ID 组合去重，保留了另一家商户的合法付款。
+
+[![Agent Harness 在 Windows Terminal 中核对订单、展示代码差异并运行回归测试](docs/assets/order-audit.gif)](docs/assets/order-audit.gif)
+
+批次净额从 **310 元修正为 181 元**。修复前 6 项测试中有 4 项失败，修复后 **6 项全部通过**。
+
+实录使用 `gpt-6.2-sol`、本地 MCP 服务和合成订单。项目说明预设了去重规则和操作步骤，模型生成工具调用和补丁，脚本负责输入任务并按白名单审批。GIF 缩短了等待时间。
+
+<details>
+<summary>查看 6 张终端截图（点击图片放大）</summary>
+
+| MCP 批次读取 | 代码变更审批 |
+| --- | --- |
+| [![读取批次](docs/assets/orders-mcp-call.png)](docs/assets/orders-mcp-call.png) | [![查看 Diff](docs/assets/orders-diff.png)](docs/assets/orders-diff.png) |
+| **回归测试结果** | **上下文预算** |
+| [![任务结果](docs/assets/orders-result.png)](docs/assets/orders-result.png) | [![上下文用量](docs/assets/orders-context.png)](docs/assets/orders-context.png) |
+| **MCP 工具目录** | **项目记忆（预置示例）** |
+| [![MCP 工具](docs/assets/orders-mcp-tools.png)](docs/assets/orders-mcp-tools.png) | [![项目记忆](docs/assets/orders-memory.png)](docs/assets/orders-memory.png) |
+
+</details>
 
 ## 快速开始
 
 ### 不用模型密钥，先跑一次
 
-在仓库根目录运行以下命令。脚本模拟模型决策，Agent Loop 调度并执行本地工具。
+在仓库根目录运行这个独立的[工具发现示例](examples/tool_discovery_demo/README.md)。脚本模拟模型决策，Agent Loop 实际执行本地乘法工具。
 
 ```sh
 python -m pip install -e .
 python -X utf8 -m examples.tool_discovery_demo.run_demo
 ```
 
-输出中，`multiply` 在第二轮出现。最后的 `()` 表示没有遗留的临时工具定义。
+[查看三轮请求示意图](docs/assets/tool-discovery.svg)。输出中，`multiply` 在第二轮出现。最后的 `()` 表示没有遗留的临时工具定义。
 
 ```text
 Turn 1 ['current_unit', 'search_tools']
@@ -52,8 +70,6 @@ agent-harness chat --tui
 [终端快捷键](docs/tui.md) · [命令行用法](docs/usage.md#日常启动) · [安装与离线测试](docs/usage.md#安装与验证)
 
 ## 核心能力
-
-<!-- 实机截图位置。按工具审批、上下文、MCP、长期记忆排列，使用隔离工作区。 -->
 
 | 任务 | 可以怎么做 |
 | --- | --- |

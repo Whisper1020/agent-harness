@@ -81,7 +81,7 @@ Chat Completions 分别传输文本与工具列表。发送历史时文本按原
 
 每次调用单独打开 SDK 客户端和响应流。SDK 网络超时默认为 120 秒、最大重试次数为 2，可分别通过 `timeout` 和 `max_retries` 覆盖；超时指网络 I/O，整次生成可由调用方控制。中途断流不会重放。认证缺失、请求失败、消费中断和协议不匹配分别报告 CredentialError、ModelRequestError、ModelStreamError 和 ModelProtocolError。原生 asyncio 取消向上传播。提前退出时使用 `contextlib.aclosing`，单独从 async for 中 break 不能保证立即释放连接。
 
-凭证只用于明确配置的目标服务。远程连接要求 HTTPS，本地回环服务可用 HTTP；地址不得包含用户信息、查询参数或片段。HTTP 客户端关闭自动重定向与环境代理，适配器拒绝环境注入的 SDK 自定义请求头。示例地址与模型能力需用真实服务另行验证。配置与示例命令见 [README](../README.md)。
+凭证只用于明确配置的目标服务。远程连接要求 HTTPS，本地回环服务可用 HTTP；地址不得包含用户信息、查询参数或片段。HTTP 客户端关闭自动重定向与环境代理，适配器拒绝环境注入的 SDK 自定义请求头。示例地址与模型能力需用真实服务另行验证。配置与示例命令见[使用指南](usage.md#首次配置)。
 
 ## 工具系统（已实现）
 

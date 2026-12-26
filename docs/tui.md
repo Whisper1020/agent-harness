@@ -2,7 +2,7 @@
 
 ## 使用
 
-在项目根目录安装可选依赖，进入目标工作目录后启动。首次使用先按 [README](../README.md) 配置可信的模型连接。
+在项目根目录安装可选依赖，进入目标工作目录后启动。首次使用先按 [首次配置](usage.md#首次配置)设置可信的模型连接。
 
 ```powershell
 conda activate agent-harness

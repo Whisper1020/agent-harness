@@ -19,6 +19,7 @@ from agent_harness.core.messages import (
     Usage,
     UserMessage,
 )
+from agent_harness.llm.estimation import wire_cost
 from agent_harness.llm.history import validate_tool_history
 from agent_harness.llm.types import ModelContext, RequestOptions
 
@@ -40,10 +41,27 @@ class ContextUsage:
     hard: int | None
     threshold: int | None
     opaque_items: int = 0
+    reserve: int | None = None
+    input_limit: int | None = None
+    output_limit: int | None = None
+    tool_results: int = 0
+    memory: int = 0
+    skills: int = 0
+    reasoning: int = 0
+    overhead: int = 0
+    protocol: str | None = None
+    model_id: str | None = None
 
     @property
     def total(self):
-        return self.systems + self.messages + self.tools + 3
+        return (
+            self.systems
+            + self.messages
+            + self.tools
+            + self.reasoning
+            + self.overhead
+            + 3
+        )
 
     @property
     def remaining(self):
@@ -72,42 +90,63 @@ def estimate_message(message):
     )
 
 
-def estimate(ctx, model, options, policy):
+def estimate(ctx, model, options, policy, *, provider=None, skill_message=None):
+    from agent_harness.core.estimation import reference_cost
+
     w = model.context_window
     requested = options.max_tokens if options else None
     reserve = (
-        requested or policy.output_reserve or (min(4096, max(1, w // 8)) if w else 0)
+        requested or policy.output_reserve or (min(4096, max(1, w // 8)) if w else None)
     )
-    if model.max_output_tokens and not requested:
+    if model.max_output_tokens and not requested and reserve:
         reserve = min(reserve, model.max_output_tokens)
-    hard = None if w is None else max(0, w - reserve)
-    margin = (
-        policy.safety_margin if policy.safety_margin is not None else (hard or 0) // 8
-    )
-    systems = sum(
-        estimate_message(m) for m in ctx.messages if isinstance(m, SystemMessage)
-    )
-    messages = sum(
-        estimate_message(m) for m in ctx.messages if not isinstance(m, SystemMessage)
-    )
-    from agent_harness.core.estimation import reference_cost
+    hard = model.max_input_tokens
+    if w:
+        if model.effective_context_percent:
+            reserve = max(reserve, w - w * model.effective_context_percent // 100)
+        hard = min(max(0, w - reserve), hard or w)
+    threshold = None
+    if hard is not None:
+        if policy.safety_margin is not None:
+            threshold = max(0, hard - policy.safety_margin)
+        elif model.auto_compact_percent and w:
+            threshold = min(hard, w * model.auto_compact_percent // 100)
+        else:
+            threshold = hard - hard // 8
 
-    messages += reference_cost(ctx.memory_reference)
-    tools = sum(estimate_tool(t) for t in ctx.tools)
+    memory = reference_cost(ctx.memory_reference)
+    systems = skills = results = 0
+    messages = memory
+    for m in ctx.messages:
+        cost = estimate_message(m)
+        if isinstance(m, SystemMessage):
+            systems += cost
+            if m is skill_message:
+                skills += cost
+        else:
+            messages += cost
+            if isinstance(m, ToolResultMessage):
+                results += cost
+    wire = wire_cost(ctx, model, provider, options)
+    tools = max(wire.tools, sum(estimate_tool(t) for t in ctx.tools))
     return ContextUsage(
         systems,
         messages,
         tools,
         w,
         hard,
-        None if hard is None else max(0, hard - margin),
-        sum(
-            1
-            for m in ctx.messages
-            if isinstance(m, AssistantMessage) and m.provider_data
-            for item in m.provider_data.items
-            if item.get("type") == "reasoning"
-        ),
+        threshold,
+        opaque_items=wire.opaque,
+        reserve=reserve,
+        input_limit=model.max_input_tokens,
+        output_limit=model.max_output_tokens,
+        tool_results=results,
+        memory=memory,
+        skills=skills,
+        reasoning=wire.reasoning,
+        overhead=max(0, wire.visible - systems - messages),
+        protocol=provider.api_protocol if provider else None,
+        model_id=model.id,
     )
 
 

@@ -46,7 +46,7 @@ async def test_cli_runtime(tmp_path, flag, monkeypatch):
         "--config",
         str(path),
         "--model",
-        "official",
+        "chat",
         *([flag] if flag else []),
         "task",
     ]

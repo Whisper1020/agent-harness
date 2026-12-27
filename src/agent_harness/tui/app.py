@@ -14,6 +14,7 @@ from agent_harness.agent import AgentToolResultMessage
 from agent_harness.agent import progress as ev
 from agent_harness.agent.errors import AgentError
 from agent_harness.cli import mcp
+from agent_harness.cli.renderer import usage
 from agent_harness.commands import parse_command
 from agent_harness.core.messages import (
     AssistantMessage,
@@ -102,6 +103,7 @@ class HarnessApp(TerminalView):
             if self.adapter.session and self.adapter.session.manager.history_length:
                 await self.note("已恢复当前分支。修改文件前请重新读取工作区。")
             await self.interrupted()
+        await self.refresh_context()
 
     def tick(self):
         if self.pending is None:
@@ -205,7 +207,12 @@ class HarnessApp(TerminalView):
         for name, value in (
             ("state", left),
             ("hint", hint),
-            ("usage", f"上下文 {self.usage}"),
+            (
+                "usage",
+                f"上下文 {self.usage}"
+                if self.size.width >= 90
+                else self.usage.split(" · ")[0],
+            ),
         ):
             widget = self.query_one("#" + name, Static)
             if widget.content != value:
@@ -428,36 +435,37 @@ class HarnessApp(TerminalView):
                     name, arg, controls_changed=self.controls_changed
                 )
                 await self.note(f"压缩完成  {data.before} → {data.after}（估算）")
-                model = self.dispatch.models.get(self.dispatch.alias)
-                self.usage = (
-                    f"约 {data.after / model.context_window:.0%}"
-                    if model and model.context_window
-                    else "未知"
-                )
+                await self.refresh_context(reset=True)
                 return
             u = await self.adapter.maintain(
                 name, arg, controls_changed=self.controls_changed
             )
             self.update_usage(u)
-            reserve = (
-                u.window - u.hard
-                if u.window is not None and u.hard is not None
-                else None
-            )
-            auto = "开启" if self.adapter.agent.auto_compaction else "关闭"
+            agent = self.adapter.agent
+            auto = "开启" if agent.auto_compaction else "关闭"
             info = [
-                ("窗口", u.window),
+                ("工作窗口", u.window),
+                ("可用输入", u.hard),
                 ("输入估算", u.total),
-                ("输出预留", reserve),
+                ("预留", u.reserve),
                 ("剩余", u.remaining),
                 ("自动压缩阈值", u.threshold),
+                ("模型输入上限", u.input_limit),
+                ("模型输出上限", u.output_limit),
             ]
-            last = self.adapter.agent.last_compaction
+            last = agent.last_compaction
             await self.note(
-                "上下文 · Token 估算\n"
-                + "  ·  ".join(f"{k} {v if v is not None else '未知'}" for k, v in info)
-                + f"\n系统 {u.systems}  ·  历史 {u.messages}  ·  工具 {u.tools}  ·  自动压缩{auto}"
-                + f"  ·  最近压缩 {last.reason if last else '无'}"
+                f"上下文 · Token 估算 · {u.model_id or self.model} · {u.protocol or '未知协议'}\n"
+                + "\n".join(
+                    "  ·  ".join(
+                        f"{k} {v if v is not None else '未知'}" for k, v in row
+                    )
+                    for row in (info[:3], info[3:6], info[6:])
+                )
+                + f"\n系统 {u.systems - u.skills}  ·  技能 {u.skills}  ·  历史 {u.messages - u.tool_results - u.memory}  ·  记忆 {u.memory}"
+                + f"\n工具定义 {u.tools}  ·  工具结果 {u.tool_results}  ·  推理回放 {u.reasoning}  ·  包装 {u.overhead + 3}"
+                + f"\n未计入的加密或签名项 {u.opaque_items}  ·  自动压缩{auto}  ·  最近压缩 {last.reason if last else '无'}"
+                + f"\n上次 Run 实际用量合计（输入/输出） {usage(agent.status.last_usage)}"
             )
             return
         if name == "/cancel":
@@ -474,8 +482,8 @@ class HarnessApp(TerminalView):
         self.model = self.clean(self.adapter.model)
         if name == "/model" and self.query("#tip"):
             self.query_one("#header", Static).update(self.header_text())
-        if name in ("/model", "/permission"):
-            self.usage = "未知"
+        if name in ("/model", "/permission", "/recover"):
+            await self.refresh_context(reset=True)
         if name in ("/tree", "/fork", "/new", "/resume", "/reset"):
             await self.reload_history()
             if preview and not self.editor.text:
@@ -484,8 +492,28 @@ class HarnessApp(TerminalView):
         elif result:
             await self.note(result)
 
+    async def refresh_context(self, *, reset=False):
+        if reset:
+            self.usage = "未知"
+        try:
+            current = await self.adapter.agent.preview_context_usage()
+        except Exception:
+            # A passive estimate must not fail a completed task or expose history.
+            self.usage = "未知"
+            return
+        if current is not None:
+            self.update_usage(current)
+
     def update_usage(self, u):
-        self.usage = f"约 {u.total / u.window:.0%}" if u.window else "未知"
+        def short(n):
+            return str(n) if n < 1000 else f"{n / 1000:.1f}".removesuffix(".0") + "K"
+
+        self.usage = f"约 {short(u.total)} / " + (
+            short(u.hard) if u.hard is not None else "未知"
+        )
+        if u.hard:
+            ratio = u.total / u.hard
+            self.usage += " · " + ("<0.1%" if 0 < ratio < 0.001 else f"{ratio:.1%}")
         self.status()
 
     @work
@@ -517,6 +545,7 @@ class HarnessApp(TerminalView):
                     await self.note(
                         "部分界面更新失败。请核对已提交的会话记录。", error=True
                     )
+                await self.refresh_context()
         except asyncio.CancelledError:
             self.outcome = "Cancelled"
             if not self.exiting:

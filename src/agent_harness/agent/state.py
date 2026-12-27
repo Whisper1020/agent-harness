@@ -74,6 +74,9 @@ class AgentResult:
     summary_calls: int = 0
     summary_usage: Usage | None = None
     model_attempt_count: int = 0
+    main_usage: Usage | None = None
+    http_requests: int | None = None
+    summary_http_requests: int | None = None
 
     @property
     def completed(self):

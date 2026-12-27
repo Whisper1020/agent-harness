@@ -106,7 +106,8 @@ class Dispatch:
             except CredentialError:
                 raise ValueError("Missing credential for selected provider.") from None
             self.alias = arg
-            return f"Model: {arg}"
+            chosen = self.models[arg]
+            return f"Model: {arg} ({chosen.id}, {chosen.provider}) window={chosen.context_window or 'unknown'}"
         if name == "/permission":
             if arg:
                 if arg not in ("read-only", "ask", "auto-approve"):

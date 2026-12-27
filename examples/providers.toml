@@ -1,0 +1,105 @@
+# 独立示例，保留原 config.example.toml 的别名。仅在可信配置中使用。
+# 百炼两个地址中的 ws-example 须替换为控制台的北京业务空间 ID。
+[defaults]
+model = "sol"
+[defaults.request_options]
+timeout = 60
+max_retries = 0
+
+[providers.openai_chat]
+api_protocol = "openai-completions"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+stream_usage = true
+
+[models.mini]
+id = "gpt-5.4-mini"
+provider = "openai_chat"
+supports_tools = true
+output_token_field = "max_completion_tokens"
+
+[providers.openai]
+api_protocol = "openai-responses"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[models.mini_responses]
+id = "gpt-5.4-mini"
+provider = "openai"
+reasoning_effort = "low"
+supports_reasoning = true
+supports_tools = true
+
+[models.sol]
+id = "gpt-6.2-sol"
+provider = "openai"
+supports_tools = true
+
+[providers.bailian]
+api_protocol = "openai-completions"
+base_url = "https://ws-example.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+api_key_env = "DASHSCOPE_API_KEY"
+stream_usage = true
+
+[models.qchat]
+id = "qwen3.7-flash"
+provider = "bailian"
+thinking = "enabled"
+
+[providers.bailian_messages]
+api_protocol = "anthropic-messages"
+base_url = "https://ws-example.cn-beijing.maas.aliyuncs.com/apps/anthropic"
+api_key_env = "DASHSCOPE_API_KEY"
+signed_thinking = false
+
+[models.qmessages]
+id = "qwen3.7-flash"
+provider = "bailian_messages"
+thinking = "enabled"
+thinking_budget = 1024
+
+# 以下条目均未使用相应厂商的真实密钥验收。
+[providers.anthropic]
+api_protocol = "anthropic-messages"
+base_url = "https://api.anthropic.com"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[models.claude]
+id = "claude-opus-4-8"
+provider = "anthropic"
+thinking = "adaptive"
+supports_reasoning = true
+supports_tools = true
+
+[providers.deepseek]
+api_protocol = "openai-completions"
+base_url = "https://api.deepseek.com"
+api_key_env = "DEEPSEEK_API_KEY"
+chat_thinking_field = "thinking"
+stream_usage = true
+
+[models.deepseek]
+id = "deepseek-flash"
+provider = "deepseek"
+thinking = "enabled"
+reasoning_replay = "required"
+
+[providers.deepseek_messages]
+api_protocol = "anthropic-messages"
+base_url = "https://api.deepseek.com/anthropic"
+api_key_env = "DEEPSEEK_API_KEY"
+signed_thinking = false
+
+[models.deepseek_messages]
+id = "deepseek-flash"
+provider = "deepseek_messages"
+
+[providers.minimax]
+api_protocol = "anthropic-messages"
+base_url = "https://api.minimax.io/anthropic"
+api_key_env = "MINIMAX_API_KEY"
+signed_thinking = false
+
+[models.minimax]
+id = "MiniMax-M4"
+provider = "minimax"

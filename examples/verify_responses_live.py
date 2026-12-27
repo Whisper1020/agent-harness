@@ -19,7 +19,7 @@ async def main():
     registry = ToolRegistry()
     registry.register(multiply)
     with TemporaryDirectory() as tmp:
-        for alias in ("sol", "official"):
+        for alias in ("sol", "chat"):
             agent = Agent(
                 AgentConfig(
                     model=config.select_model(alias),

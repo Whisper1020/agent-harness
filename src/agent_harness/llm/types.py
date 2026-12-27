@@ -17,6 +17,9 @@ class ProviderConfig(BaseModel):
     api_protocol: ApiProtocol
     api_key_env: Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")]
     stream_usage: bool = False
+    # Some Messages-compatible services return unsigned thinking deltas.
+    signed_thinking: bool = True
+    chat_thinking_field: Literal["enable_thinking", "thinking"] = "enable_thinking"
 
     @field_validator("base_url")
     @classmethod
@@ -45,11 +48,21 @@ class ModelConfig(BaseModel):
     id: Identifier
     provider: Identifier
     context_window: PositiveInt | None = None
+    max_input_tokens: PositiveInt | None = None
+    effective_context_percent: Annotated[int, Field(ge=1, le=100)] | None = None
+    auto_compact_percent: Annotated[int, Field(ge=1, le=100)] | None = None
     max_output_tokens: PositiveInt | None = None
     supports_reasoning: bool | None = None
     supports_tools: bool | None = None
     supports_vision: bool | None = None
     disable_thinking: bool = False
+    supports_tool_choice: bool = True
+    thinking: Literal["enabled", "disabled", "adaptive"] | None = None
+    thinking_budget: Annotated[int, Field(ge=1024)] | None = None
+    reasoning_effort: (
+        Literal["none", "minimal", "low", "medium", "high", "xhigh"] | None
+    ) = None
+    reasoning_replay: Literal["auto", "required", "never"] = "auto"
     output_token_field: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
 
 
@@ -94,5 +107,6 @@ class ContextPolicy(BaseModel):
     safety_margin: Annotated[int, Field(ge=0)] | None = None
     keep_recent_tokens: PositiveInt | None = None
     max_attempts_per_turn: Annotated[int, Field(ge=1, le=2)] = 2
+    summary_model: Identifier | None = None
     summary_tokens: PositiveInt = 1024
     summary_timeout: Annotated[float, Field(gt=0)] = 60

@@ -20,4 +20,4 @@ agent-harness chat --tui --config examples/mcp_demo/config.example.toml --no-ses
 
 输入 `/mcp` 和 `/mcp calculator`，再发送“请使用可用工具计算 123 × 456。”。按提示批准或拒绝。本地服务支持 add、multiply、delay、failure 和 mark。mark 的只读声明故意不可信，默认未启用，仅供测试在专用临时目录验证写入次数。
 
-明确接受 API 费用时可执行 `python -X utf8 -m examples.mcp_demo.verify_live`。它沿用仓库根目录 config.example.toml 的 sol 与 official 别名和根目录私有 .env，只向官方接口发送合成任务，通过 ApprovalBroker 脚本化应答。验收详情见 [MCP 使用说明](../../docs/mcp.md)。
+明确接受 API 费用时可执行 `python -X utf8 -m examples.mcp_demo.verify_live`。它沿用仓库根目录 config.example.toml 的 sol 与 chat 别名和根目录私有 .env，只向官方接口发送合成任务，通过 ApprovalBroker 脚本化应答。验收详情见 [MCP 使用说明](../../docs/mcp.md)。

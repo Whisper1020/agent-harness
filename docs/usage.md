@@ -106,17 +106,18 @@ max_retries = 0
 
 [providers.openai]
 base_url = "https://api.openai.com/v1"
-api_protocol = "openai-completions"
+api_protocol = "openai-responses"
 api_key_env = "OPENAI_API_KEY"
-stream_usage = true
 
 [models.official]
-id = "gpt-4o-mini"
+id = "gpt-6.2-sol"
 provider = "openai"
 supports_tools = true
 ```
 
 在系统或当前终端设置 `OPENAI_API_KEY`，也可以手动在 `~/.agent-harness/.env` 中填写一行 `OPENAI_API_KEY=你的密钥`。进程环境变量优先。CLI 从选定配置文件所在目录读取可选的 `.env`，不会自动迁移项目凭据。
+
+多模型用户可从[三协议配置](../examples/providers.toml)选取条目。Messages 需要额外安装 `python -m pip install -e ".[anthropic]"`。同一会话内用 `/model` 查看别名，空闲后用 `/model mini_responses` 切换。新服务会收到当前可见历史，请先确认发送权限。详见[配置与兼容矩阵](providers.md)。
 
 ### 日常启动
 
@@ -152,7 +153,7 @@ GPT-6.2 Sol 的官方函数调用使用 Responses。已有用户若默认别名�
 api_protocol = "openai-responses"
 ```
 
-保存后进入工作目录运行 `agent-harness`。原有模型别名、base_url 和认证环境变量可继续使用。若其他模型仍需 Chat Completions，请保留原表，参照 config.example.toml 新增 `[providers.openai_responses]`，仅将 Sol 模型的 `provider` 改为 `"openai_responses"`。示例配置中的 `sol` 和 `official` 分别用于 Responses 和 gpt-4o-mini Chat Completions。
+保存后进入工作目录运行 `agent-harness`。原有模型别名、base_url 和认证环境变量可继续使用。若其他模型仍需 Chat Completions，请保留原表，参照 config.example.toml 新增 `[providers.openai_responses]`，仅将 Sol 模型的 `provider` 改为 `"openai_responses"`。示例配置中的 `sol` 和 `official` 都指向 Sol Responses。`chat` 用于 GPT-5.4 mini 的 Chat Completions 兼容性检查。若旧会话的别名指向其他模型，恢复时须显式指定 `--model official`，先确认可见历史允许发送给该服务。用 `/context` 查看[当前预算](context-management.md)。
 
 输入 `/cancel` 可中断审批等待或执行中的操作。若终端提示结果不确定，请先检查文件和外部进程，再按 `/recover` 提示修复消息历史。`/exit` 退出。Shell 可访问当前用户能访问的其他目录和网络资源。路径限制仅适用于文件工具。详见[内置工具及权限边界](architecture.md#内置工具与权限)。
 
@@ -278,20 +279,18 @@ python -m examples.agent_chat
 python -m examples.verify_agent_live
 ```
 
-第三个命令独立执行五组真实验收，包含六次 Run。每个 Run 最多 5 轮，每次请求最多 256 个输出 Token，SDK 重试次数为 0。在已有的 `config.toml` 中可添加以下连接和模型，把 `HARNESS_MODEL` 设为 `official` 即可复现本阶段的官方接口测试。凭证使用本地 `.env` 或环境变量中的 `OPENAI_API_KEY`。
+第三个命令独立执行五组真实验收，包含六次 Run。每个 Run 最多 5 轮，每次请求最多 256 个输出 Token，SDK 重试次数为 0。在已有的 `config.toml` 中可添加以下连接和模型，把 `HARNESS_MODEL` 设为 `official` 可用当前模型重跑任务。历史报告保留原测试模型，结果可能不同。凭证使用本地 `.env` 或环境变量中的 `OPENAI_API_KEY`。
 
 ```toml
 [providers.openai]
 base_url = "https://api.openai.com/v1"
-api_protocol = "openai-completions"
+api_protocol = "openai-responses"
 api_key_env = "OPENAI_API_KEY"
-stream_usage = true
 
 [models.official]
 provider = "openai"
-id = "gpt-4o-mini"
+id = "gpt-6.2-sol"
 supports_tools = true
-output_token_field = "max_completion_tokens"
 ```
 
 ## 订阅事件与追加输入

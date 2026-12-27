@@ -58,7 +58,7 @@ def test_config_and_auth(tmp_path, monkeypatch):
     [
         ('provider="one"', 'provider="missing"'),
         ('model="alias"', 'model="missing"'),
-        ("openai-completions", "anthropic-messages"),
+        ("openai-completions", "anthropic-messages-typo"),
         ("openai-completions", "other"),
         ("api_key_env=", "typo="),
         ("[defaults]", "[unknown]"),

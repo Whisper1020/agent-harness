@@ -1,5 +1,5 @@
 [defaults]
-model = "qwen"
+model = "official"
 max_turns = 20
 permission_mode = "ask"
 
@@ -26,7 +26,13 @@ api_key_env = "OPENAI_API_KEY"
 stream_usage = true
 
 [models.official]
-id = "gpt-4o-mini"
+id = "gpt-6.2-sol"
+provider = "openai_responses"
+supports_tools = true
+
+[models.chat]
+id = "gpt-5.4-mini"
+output_token_field = "max_completion_tokens"
 provider = "openai"
 supports_tools = true
 

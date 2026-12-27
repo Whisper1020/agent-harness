@@ -31,3 +31,10 @@
 | 14.2 Memory Retrieval & Context Integration | 有界检索、运行快照、上下文预算、搜索与确认写入、/memory | 已实现，见[长期记忆](memory.md) |
 | 14.3 Automatic Memory Extraction & Consolidation | 可选后台批处理、证据校验、语义去重、受控项目新增与独立统计 | 已实现，见[长期记忆](memory.md)和[评估示例](../examples/memory_demo/README.md) |
 | 14.4 Memory Reliability, Privacy & Quality Stabilization | 可见性校验、跨配置撤回、限时退出、逐条故障隔离、冲突保护及分层评估 | 已实现，见[长期记忆](memory.md)和[评估示例](../examples/memory_demo/README.md) |
+| 15.1 Anthropic Messages | 可选官方异步 SDK、流式块、工具回填与执行边界 | 已实现 |
+| 15.2 推理与供应商配置 | 思考项回放、隔离、缓存与推理用量、HTTP 请求计数 | 已实现 |
+| 15.3 会话与跨协议切换 | SDK、CLI、TUI 沿用共享切换边界，恢复、Fork、摘要及工具历史回归 | 已实现 |
+| 15.4 兼容性矩阵 | [配置和矩阵](providers.md) · [复测报告](phase15.md) | OpenAI 与北京百炼已实测，其他供应商待实测 |
+| 15.5 模型元数据与上下文可靠性 | Sol 默认预算、三协议回放估算、用量显示、摘要模型与错误分类 | 已实现，见[验收记录](phase15.5.md) |
+| 15.6 多协议集成与可靠性收尾 | 跨模块回归、终态取消计量、27 项逐场景复测 | 已完成，[Phase 15 最终验收](phase15-final.md) |
+| 16 Agent Eval | 独立评估任务能力 | 未开始 |

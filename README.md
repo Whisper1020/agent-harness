@@ -2,7 +2,7 @@
 
 **支持工具调用与会话恢复的 Python Agent 框架。** 可嵌入应用，也可直接在终端使用。
 
-`Python 3.12`　`asyncio`　`Chat Completions`　`Responses`　`MCP`　`SQLite`
+`Python 3.12`　`asyncio`　`Chat Completions`　`Responses`　`Anthropic Messages`　`MCP`　`SQLite`
 
 [运行实录](#运行实录) · [快速开始](#快速开始) · [核心能力](#核心能力) · [运行架构](#运行架构) · [性能实测](#性能实测) · [开发文档](#开发文档)
 
@@ -59,6 +59,10 @@ Result 56088 · after Run ()
 python -m pip install -e ".[tui]"
 ```
 
+示例默认使用 OpenAI GPT-6.2 Sol 和 Responses。TUI 状态栏显示估算输入、可用预算和占用比例。用 `/context` 查看占用明细。Sol 默认工作窗口 500K，可用输入 475K，估算超过 450K 时尝试自动压缩。详见[预算与配置](docs/context-management.md)和[实测结果](docs/phase15.5.md)。
+
+使用 Anthropic Messages 或兼容端点时，额外运行 `python -m pip install -e ".[anthropic]"`。参照[多供应商配置](examples/providers.toml)设置模型别名，在会话空闲时用 `/model 别名` 切换。切换后可见历史会发给新服务，请先确认数据授权。[协议与实测矩阵](docs/providers.md)区分离线覆盖和真实验证。
+
 切换到要处理的项目目录，再启动 Agent。真实模型请求可能产生费用。
 
 ```sh
@@ -84,7 +88,7 @@ MCP 服务、长期记忆、后台提取和自动新增默认关闭。启用前�
 
 ## 运行架构
 
-CLI、Textual 和 Python 应用共用同一个运行时。协议适配器将 Chat Completions 和 Responses 的流式输出转换成统一消息。每次模型请求都绑定当时可用的工具集合。
+CLI、Textual 和 Python 应用共用同一个运行时。协议适配器将 Chat Completions、Responses 和 Messages 的流式输出转换成统一消息。每次模型请求都绑定当时可用的工具集合。
 
 ```mermaid
 flowchart TD
@@ -138,6 +142,7 @@ active_tools = registry.select(["multiply"])
 | 方向 | 阅读入口 |
 | --- | --- |
 | 首次使用 | [完整使用指南](docs/usage.md) · [模型配置模板](config.example.toml) · [终端界面](docs/tui.md) |
+| 模型 | [协议与供应商](docs/providers.md) · [多模型示例](examples/providers.toml) · [Phase 15 最终验收](docs/phase15-final.md) |
 | 运行时 | [架构设计](docs/architecture.md) · [会话管理](docs/session-management.md) · [上下文管理](docs/context-management.md) |
 | 工具与记忆 | [MCP](docs/mcp.md) · [工具发现](docs/tool-discovery.md) · [长期记忆](docs/memory.md) |
 | 自定义行为 | [Extensions](docs/extensions.md) · [Hooks](docs/hooks.md) · [Skills](docs/skills.md) |

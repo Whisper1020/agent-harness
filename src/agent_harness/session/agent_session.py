@@ -66,6 +66,8 @@ class AgentSession:
                 "Historical model mapping changed. Select an explicit --model."
             )
         batch = manager.interrupted()
+        if batch and record and alias != record.alias:
+            raise SessionError("Recover the pending batch before changing models.")
         projection = None if seed else manager.effective_projection(head)
         if seed and self.agent._compaction is not None:
             projection = (self.agent.state.messages, self.agent._compaction)

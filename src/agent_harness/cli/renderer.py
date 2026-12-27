@@ -32,7 +32,18 @@ def continued(text):
 
 
 def usage(u):
-    return f"{u.input_tokens}/{u.output_tokens}" if u else "unknown"
+    if not u:
+        return "unknown"
+    details = [
+        f"{label}={value}"
+        for label, value in (
+            ("cache_read", u.cached_input_tokens),
+            ("cache_write", u.cache_creation_input_tokens),
+            ("reasoning", u.reasoning_tokens),
+        )
+        if value is not None
+    ]
+    return " ".join([f"{u.input_tokens}/{u.output_tokens}", *details])
 
 
 class Renderer:

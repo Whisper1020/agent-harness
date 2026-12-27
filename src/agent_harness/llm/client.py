@@ -9,12 +9,19 @@ from agent_harness.core.messages import (
     ToolResultMessage,
 )
 
+from .adapters.anthropic_messages import (
+    AnthropicMessagesAdapter,
+    load_sdk,
+    message_limit,
+)
 from .adapters.base import BaseAdapter
 from .adapters.openai_completions import OpenAICompletionsAdapter
 from .adapters.openai_responses import OpenAIResponsesAdapter, official_sol
 from .auth import resolve_api_key
+from .catalog import resolve_model
 from .errors import ModelCompatibilityError, ModelStreamError
 from .events import ModelStreamEvent, StreamDoneEvent
+from .history import compatible, require_reasoning
 from .types import ModelConfig, ModelContext, RequestOptions
 
 
@@ -39,7 +46,81 @@ def validate_options(model, options, *, has_tools, messages=(), provider=None):
         raise ModelCompatibilityError(
             "tool_choice requires tool definitions. Enable tools or remove tool_choice."
         )
+    if options.tool_choice is not None and not model.supports_tool_choice:
+        raise ModelCompatibilityError("This model does not support tool_choice.")
+    if provider:
+        protocol = provider.api_protocol
+        messages_api = protocol == "anthropic-messages"
+        chat = protocol == "openai-completions"
+        if model.reasoning_replay == "required":
+            for msg in messages:
+                if isinstance(msg, AssistantMessage):
+                    require_reasoning(
+                        model,
+                        msg.content,
+                        compatible(msg, model, provider),
+                        all_turns=chat and has_tools,
+                    )
+        if (
+            model.disable_thinking or model.reasoning_effort == "none"
+        ) and model.reasoning_replay == "required":
+            raise ModelCompatibilityError("Cannot disable required reasoning.")
+        if model.disable_thinking and (
+            not chat or model.thinking or model.reasoning_effort
+        ):
+            raise ModelCompatibilityError(
+                "Use disable_thinking only by itself on Chat."
+            )
+        if model.supports_reasoning is False and (
+            model.thinking in ("enabled", "adaptive")
+            or model.reasoning_effort
+            or model.reasoning_replay == "required"
+        ):
+            raise ModelCompatibilityError("Selected model does not support reasoning.")
+        if (
+            model.reasoning_effort
+            and messages_api
+            or model.thinking
+            and not (chat or messages_api)
+            or model.thinking == "adaptive"
+            and not messages_api
+        ):
+            raise ModelCompatibilityError(
+                "Incompatible reasoning control for this protocol."
+            )
+        if model.thinking_budget and (not messages_api or model.thinking != "enabled"):
+            raise ModelCompatibilityError(
+                "thinking_budget requires enabled Messages thinking."
+            )
+        if model.thinking == "disabled" and (
+            model.reasoning_effort or model.reasoning_replay == "required"
+        ):
+            raise ModelCompatibilityError("Inconsistent thinking options.")
+        if messages_api:
+            if options.temperature is not None and options.temperature > 1:
+                raise ModelCompatibilityError("Messages temperature must be at most 1.")
+            if model.thinking in ("enabled", "adaptive"):
+                if options.temperature is not None or options.tool_choice not in (
+                    None,
+                    "auto",
+                    "none",
+                ):
+                    raise ModelCompatibilityError(
+                        "Remove temperature and forced tool_choice when thinking."
+                    )
+                if model.thinking == "enabled" and not model.thinking_budget:
+                    raise ModelCompatibilityError(
+                        "Set thinking_budget for enabled thinking."
+                    )
+                if model.thinking_budget and model.thinking_budget >= message_limit(
+                    model, options
+                ):
+                    raise ModelCompatibilityError(
+                        "thinking_budget must be less than max_tokens."
+                    )
     sol = provider is not None and official_sol(model, provider)
+    if sol and model.reasoning_effort == "none":
+        raise ModelCompatibilityError("Sol requires reasoning.")
     if (
         sol
         and options.temperature is not None
@@ -66,12 +147,14 @@ def validate_options(model, options, *, has_tools, messages=(), provider=None):
 
 class ModelClient:
     reports_submission = True
+    reports_http = True
 
     def __init__(self, config: AppConfig, *, env_file: Path | None = None):
         self.config = config
         self.env_file = env_file
         self._adapters: dict[str, BaseAdapter] = {
             "openai-completions": OpenAICompletionsAdapter(),
+            "anthropic-messages": AnthropicMessagesAdapter(),
             "openai-responses": OpenAIResponsesAdapter(),
         }
 
@@ -82,8 +165,14 @@ class ModelClient:
                 "Unknown provider or unsupported API protocol. Check the selected model."
             )
         validate_options(
-            model, options, has_tools=has_tools, messages=messages, provider=provider
+            resolve_model(model, provider),
+            options,
+            has_tools=has_tools,
+            messages=messages,
+            provider=provider,
         )
+        if provider.api_protocol == "anthropic-messages":
+            load_sdk()
         return provider
 
     async def stream(

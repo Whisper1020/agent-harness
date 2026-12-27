@@ -1,6 +1,5 @@
 """Stateless Responses protocol conversion. Only completed output enters history."""
 
-import hashlib
 import json
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -10,20 +9,19 @@ import openai
 
 from agent_harness.core.messages import (
     AssistantMessage,
-    ProviderMessageData,
     TextBlock,
     ToolCallBlock,
     ToolResultMessage,
-    Usage,
 )
 from agent_harness.llm.errors import ContextOverflow
 
-from ..accounting import observe_usage, submitted
+from ..accounting import openai_usage, submitted
 from ..errors import (
-    ModelAccessError,
     ModelProtocolError,
     ModelRequestError,
+    ModelServiceError,
     ModelStreamError,
+    service_error,
 )
 from ..events import (
     StreamDoneEvent,
@@ -32,7 +30,13 @@ from ..events import (
     ToolCallDeltaEvent,
 )
 from ..functions import bind_functions, function_fields
-from ..history import validate_tool_history
+from ..history import (
+    Prefix,
+    private_data,
+    replay,
+    require_reasoning,
+    validate_tool_history,
+)
 from .openai_transport import sdk_client
 
 
@@ -43,12 +47,12 @@ def official_sol(model, provider):
     )
 
 
-def digest(items):
-    return hashlib.sha256(
-        json.dumps(
-            items, sort_keys=True, ensure_ascii=True, separators=(",", ":")
-        ).encode()
-    ).hexdigest()
+def encrypted(items):
+    parts = [i for i in items if i.get("type") == "reasoning"]
+    return bool(parts) and all(
+        isinstance(i.get("encrypted_content"), str) and i["encrypted_content"]
+        for i in parts
+    )
 
 
 def blocks(items):
@@ -81,7 +85,12 @@ def blocks(items):
                         else part["refusal"]
                     )
                 )
-        elif kind != "reasoning":
+        elif kind == "reasoning":
+            if item.get("encrypted_content") is not None and not isinstance(
+                item["encrypted_content"], str
+            ):
+                raise ModelProtocolError("Invalid encrypted reasoning.")
+        else:
             raise ModelProtocolError("Unsupported Responses output item.")
     return content
 
@@ -92,24 +101,8 @@ def request_for(model, provider, context, options):
 
 def _build_request(model, provider, context, options):
     validate_tool_history(context.messages)
-    items = []
-    # Canonical JSON of the open array. Snapshot only the hash, not the full prefix.
-    prefix = hashlib.sha256(b"[")
-
-    def append(item):
-        if items:
-            prefix.update(b",")
-        prefix.update(
-            json.dumps(
-                item, sort_keys=True, ensure_ascii=True, separators=(",", ":")
-            ).encode()
-        )
-        items.append(item)
-
-    def prefix_digest():
-        snapshot = prefix.copy()
-        snapshot.update(b"]")
-        return snapshot.hexdigest()
+    prefix = Prefix()
+    items, append, prefix_digest = prefix.items, prefix.append, prefix.digest
 
     reference = context.memory_reference
     for msg in context.messages:
@@ -117,19 +110,13 @@ def _build_request(model, provider, context, options):
             append(dict(role="user", content=reference))
             reference = ""
         if isinstance(msg, AssistantMessage):
-            data = msg.provider_data
-            if (
-                data
-                and data.protocol == provider.api_protocol
-                and data.provider == provider.id
-                and data.endpoint == provider.base_url
-                and data.model == model.id
-                and data.prefix_digest == prefix_digest()
-                and blocks(data.items) == msg.content
-            ):
-                for item in data.items:
+            original = replay(msg, model, provider, prefix_digest())
+            if original and blocks(original) == msg.content:
+                require_reasoning(model, msg.content, encrypted(original))
+                for item in original:
                     append(item)
                 continue
+            require_reasoning(model, msg.content, False)
             for block in msg.content:
                 if isinstance(block, TextBlock):
                     append(dict(role="assistant", content=block.text))
@@ -164,6 +151,8 @@ def _build_request(model, provider, context, options):
         stream=True,
         include=["reasoning.encrypted_content"],
     )
+    if model.reasoning_effort:
+        req["reasoning"] = {"effort": model.reasoning_effort}
     req.update(function_fields(context.tools, options.tool_choice, responses=True))
     if options.max_tokens is not None:
         req["max_output_tokens"] = options.max_tokens
@@ -182,6 +171,8 @@ class OpenAIResponsesAdapter:
         calls = {}
         finished_arguments = {}
         completed_items = {}
+        reasoning_ids = {}
+        fragments = {}
         final = None
         async with sdk_client(provider, options, api_key) as sdk:
             try:
@@ -194,11 +185,9 @@ class OpenAIResponsesAdapter:
                     "context_window_exceeded",
                 ):
                     raise ContextOverflow("Model context window exceeded.") from None
-                if exc.status_code in (401, 403):
-                    raise ModelAccessError() from None
-                raise ModelRequestError(
-                    f"model request failed (HTTP {exc.status_code})"
-                ) from None
+                raise service_error(exc) from None
+            except (openai.APITimeoutError, httpx.TimeoutException):
+                raise ModelServiceError("timeout") from None
             except (openai.OpenAIError, httpx.HTTPError):
                 raise ModelRequestError("could not open model response") from None
             async with stream:
@@ -210,8 +199,20 @@ class OpenAIResponsesAdapter:
                             raise ModelProtocolError("Event after terminal response.")
                         if (
                             kind == "response.output_item.added"
+                            and e.item.type == "reasoning"
+                        ):
+                            if e.output_index in reasoning_ids:
+                                raise ModelProtocolError("Duplicate reasoning item.")
+                            reasoning_ids[e.output_index] = e.item.id
+                        elif (
+                            kind == "response.output_item.added"
                             and e.item.type == "function_call"
                         ):
+                            if e.output_index in calls or e.output_index < 0:
+                                raise ModelProtocolError(
+                                    "Duplicate or invalid tool index."
+                                )
+                            fragments[e.output_index] = []
                             calls[e.output_index] = (
                                 e.item.id,
                                 e.item.call_id,
@@ -224,6 +225,14 @@ class OpenAIResponsesAdapter:
                                 tool_name=e.item.name,
                             )
                         elif kind == "response.function_call_arguments.delta":
+                            if (
+                                e.output_index in finished_arguments
+                                or e.output_index in completed_items
+                            ):
+                                raise ModelProtocolError(
+                                    "Unexpected arguments after completion."
+                                )
+                            fragments[e.output_index].append(e.delta)
                             item_id, call_id, name = calls[e.output_index]
                             if item_id != e.item_id:
                                 raise ModelProtocolError(
@@ -236,12 +245,19 @@ class OpenAIResponsesAdapter:
                                 arguments_delta=e.delta,
                             )
                         elif kind == "response.function_call_arguments.done":
-                            if calls[e.output_index][0] != e.item_id:
+                            if (
+                                e.output_index in finished_arguments
+                                or calls[e.output_index][0] != e.item_id
+                            ):
                                 raise ModelProtocolError(
                                     "Function item identity changed."
                                 )
                             finished_arguments[e.output_index] = e.arguments
                         elif kind == "response.output_item.done":
+                            if e.output_index in completed_items or e.output_index < 0:
+                                raise ModelProtocolError(
+                                    "Invalid completed item index."
+                                )
                             completed_items[e.output_index] = e.item.model_dump(
                                 mode="json", exclude_none=True
                             )
@@ -272,6 +288,35 @@ class OpenAIResponsesAdapter:
                                 raise ModelProtocolError(
                                     "Terminal output differs from completed items."
                                 )
+                            for idx, identity in reasoning_ids.items():
+                                if (
+                                    idx < 0
+                                    or idx >= len(items)
+                                    or items[idx]["type"] != "reasoning"
+                                    or items[idx].get("id") != identity
+                                ):
+                                    raise ModelProtocolError(
+                                        "Reasoning item identity changed."
+                                    )
+                            for idx, identity in calls.items():
+                                if (
+                                    idx < 0
+                                    or idx >= len(items)
+                                    or items[idx]["type"] != "function_call"
+                                    or tuple(
+                                        items[idx].get(k)
+                                        for k in ("id", "call_id", "name")
+                                    )
+                                    != identity
+                                    or (
+                                        fragments[idx]
+                                        and "".join(fragments[idx])
+                                        != items[idx]["arguments"]
+                                    )
+                                ):
+                                    raise ModelProtocolError(
+                                        "Terminal tool call changed."
+                                    )
                             for idx, arguments in finished_arguments.items():
                                 if (
                                     idx >= len(items)
@@ -302,32 +347,23 @@ class OpenAIResponsesAdapter:
                                     getattr(r.incomplete_details, "reason", None),
                                     "unknown",
                                 )
-                            observe_usage(r.usage)
+                            if r.status == "completed":
+                                require_reasoning(model, content, encrypted(items))
                             final = AssistantMessage(
                                 id=message_id,
                                 model=r.model,
                                 provider=provider.id,
                                 content=content,
                                 stop_reason=reason,
-                                usage=Usage(
-                                    input_tokens=getattr(r.usage, "input_tokens", None),
-                                    output_tokens=getattr(
-                                        r.usage, "output_tokens", None
-                                    ),
-                                )
-                                if r.usage
-                                else None,
-                                provider_data=ProviderMessageData(
-                                    provider=provider.id,
-                                    protocol=provider.api_protocol,
-                                    model=model.id,
-                                    endpoint=provider.base_url,
-                                    prefix_digest=input_digest,
-                                    items=items,
+                                usage=openai_usage(r.usage),
+                                provider_data=private_data(
+                                    model, provider, input_digest, items, content
                                 )
                                 if r.status == "completed"
                                 else None,
                             )
+                except ModelProtocolError:
+                    raise
                 except (KeyError, ValueError, TypeError, AttributeError):
                     raise ModelProtocolError("Malformed Responses payload.") from None
                 except (openai.OpenAIError, httpx.HTTPError):

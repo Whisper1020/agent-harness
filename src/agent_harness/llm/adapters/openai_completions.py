@@ -21,16 +21,16 @@ from agent_harness.core.messages import (
     TextBlock,
     ToolCallBlock,
     ToolResultMessage,
-    Usage,
 )
 from agent_harness.llm.errors import ContextOverflow
 
-from ..accounting import observe_usage, submitted
+from ..accounting import openai_usage, submitted
 from ..errors import (
-    ModelAccessError,
     ModelProtocolError,
     ModelRequestError,
+    ModelServiceError,
     ModelStreamError,
+    service_error,
 )
 from ..events import (
     ModelStreamEvent,
@@ -40,18 +40,25 @@ from ..events import (
     ToolCallDeltaEvent,
 )
 from ..functions import bind_functions, function_fields
-from ..history import validate_tool_history
+from ..history import (
+    Prefix,
+    digest,
+    private_data,
+    replay,
+    require_reasoning,
+    validate_tool_history,
+)
 from ..types import ModelConfig, ModelContext, ProviderConfig, RequestOptions
 from .openai_transport import sdk_client
 
 
-def _history(context: ModelContext) -> list[dict]:
+def _history(context: ModelContext, model=None, provider=None):
     validate_tool_history(context.messages)
-    messages = []
+    prefix = Prefix()
     reference = context.memory_reference
     for msg in context.messages:
         if reference and msg.role != "system":
-            messages.append({"role": "user", "content": reference})
+            prefix.append({"role": "user", "content": reference})
             reference = ""
         text = "".join(b.text for b in msg.content if isinstance(b, TextBlock))
         item = {"role": msg.role, "content": text}
@@ -79,12 +86,35 @@ def _history(context: ModelContext) -> list[dict]:
                     )
             if calls:
                 item.update(content=text or None, tool_calls=calls)
-        messages.append(item)
-    return messages
+            items = (
+                replay(msg, model, provider, prefix.digest())
+                if model and provider
+                else []
+            )
+            if (
+                items
+                and len(items) == 1
+                and items[0].get("type") == "reasoning_content"
+                and isinstance(items[0].get("text"), str)
+            ):
+                item["reasoning_content"] = items[0]["text"]
+            if model:
+                require_reasoning(
+                    model,
+                    msg.content,
+                    bool(item.get("reasoning_content")),
+                    all_turns=bool(context.tools),
+                )
+        prefix.append(item)
+    return prefix.items
 
 
 def _request(model, provider, context, options):
-    request = {"model": model.id, "stream": True, "messages": _history(context)}
+    request = {
+        "model": model.id,
+        "stream": True,
+        "messages": _history(context, model, provider),
+    }
     request.update(function_fields(context.tools, options.tool_choice, responses=False))
     if options.max_tokens is not None:
         request[model.output_token_field] = options.max_tokens
@@ -92,8 +122,15 @@ def _request(model, provider, context, options):
         request["temperature"] = options.temperature
     if provider.stream_usage:
         request["stream_options"] = {"include_usage": True}
-    if model.disable_thinking:
-        request["extra_body"] = {"enable_thinking": False}
+    if model.reasoning_effort:
+        request["reasoning_effort"] = model.reasoning_effort
+    thinking = "disabled" if model.disable_thinking else model.thinking
+    if thinking:
+        request["extra_body"] = (
+            {"enable_thinking": thinking == "enabled"}
+            if provider.chat_thinking_field == "enable_thinking"
+            else {"thinking": {"type": thinking}}
+        )
     return request
 
 
@@ -119,7 +156,9 @@ class _Call:
 
 
 class _Response:
-    def __init__(self, model: ModelConfig, provider: ProviderConfig):
+    def __init__(self, model: ModelConfig, provider: ProviderConfig, messages):
+        self.requested, self.profile, self.messages = model, provider, messages
+        self.reasoning = []
         self.id = str(uuid4())
         self.model = model.id
         self.provider = provider.id
@@ -135,11 +174,7 @@ class _Response:
                 raise ModelProtocolError("invalid model identifier")
             self.model = chunk.model
         if chunk.usage is not None:
-            observe_usage(chunk.usage)
-            self.usage = Usage(
-                input_tokens=getattr(chunk.usage, "prompt_tokens", None),
-                output_tokens=getattr(chunk.usage, "completion_tokens", None),
-            )
+            self.usage = openai_usage(chunk.usage, chat=True)
         choices = getattr(chunk, "choices", None)
         if choices == []:
             return
@@ -160,7 +195,6 @@ class _Response:
             getattr(delta, key, None)
             for key in (
                 "reasoning",
-                "reasoning_content",
                 "reasoning_details",
                 "thinking",
                 "function_call",
@@ -171,6 +205,11 @@ class _Response:
             raise ModelProtocolError(
                 "unsupported reasoning, refusal, audio or legacy function delta"
             )
+        thought = getattr(delta, "reasoning_content", None)
+        if thought is not None:
+            if not isinstance(thought, str):
+                raise ModelProtocolError("Invalid reasoning_content delta.")
+            self.reasoning.append(thought)
         if delta.role not in (None, "assistant"):
             raise ModelProtocolError("unexpected response role")
         if delta.content is not None and not isinstance(delta.content, str):
@@ -221,6 +260,8 @@ class _Response:
 
     def finish(self):
         if self.finish_reason is None:
+            if self.reasoning:
+                raise ModelProtocolError("Incomplete reasoning stream.")
             raise ModelStreamError("stream ended without a finish reason")
         content = [
             b.finish() if isinstance(b, _Call) else TextBlock(text="".join(b))
@@ -233,8 +274,21 @@ class _Response:
             if self.finish_reason in {"stop", "length", "tool_calls", "content_filter"}
             else "unknown"
         )
+        thought = "".join(self.reasoning)
+        require_reasoning(self.requested, content, bool(thought))
+        if thought and not content and reason == "stop":
+            raise ModelProtocolError("Missing visible completion.")
         return AssistantMessage(
             id=self.id,
+            provider_data=private_data(
+                self.requested,
+                self.profile,
+                digest(self.messages),
+                [{"type": "reasoning_content", "text": thought}],
+                content,
+            )
+            if thought and reason in {"stop", "tool_calls"}
+            else None,
             content=content,
             provider=self.provider,
             model=self.model,
@@ -254,7 +308,7 @@ class OpenAICompletionsAdapter:
         api_key: str,
     ) -> AsyncGenerator[ModelStreamEvent, None]:
         request = _request(model, provider, context, options)
-        response = _Response(model, provider)
+        response = _Response(model, provider, request["messages"])
         async with sdk_client(provider, options, api_key) as sdk:
             try:
                 bind_functions(request)
@@ -266,11 +320,9 @@ class OpenAICompletionsAdapter:
                     "context_window_exceeded",
                 ):
                     raise ContextOverflow("Model context window exceeded.") from None
-                if exc.status_code in (401, 403):
-                    raise ModelAccessError() from None
-                raise ModelRequestError(
-                    f"model request failed (HTTP {exc.status_code})"
-                ) from None
+                raise service_error(exc) from None
+            except (openai.APITimeoutError, httpx.TimeoutException):
+                raise ModelServiceError("timeout") from None
             except (openai.OpenAIError, httpx.HTTPError):
                 raise ModelRequestError("could not open model response") from None
             async with stream:

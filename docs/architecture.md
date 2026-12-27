@@ -8,7 +8,7 @@ agent-harness 面向多种 Agent 应用，参考 Pi、Claude Code、Codex 和 Na
 
 可信应用通过 MemoryManager 显式提交 MemoryCandidate。管理器按 profile 和工作区绑定访问范围，校验来源和内容，在 SQLite 事务内检查重复、冲突及版本，提交后交付不可变 MemoryRecord。SQLite 是唯一权威数据源。关键词检索在授权范围内排序，Markdown 是单向导出视图。
 
-Session 和 Memory 共享工作区身份算法。MemoryManager 由可信宿主绑定，Agent 按 Run 选取有效常驻与相关记录，按请求批量复核版本。在常规历史投影、Hook、Skill、压缩和工具选择后，按剩余输入预算设置 ModelContext.memory_reference。Chat 和 Responses 在协议边界映射临时参考资料，后者将该资料纳入前缀摘要。
+Session 和 Memory 共享工作区身份算法。MemoryManager 由可信宿主绑定，Agent 按 Run 选取有效常驻与相关记录，按请求批量复核版本。在常规历史投影、Hook、Skill、压缩和工具选择后，按剩余输入预算设置 ModelContext.memory_reference。三种协议都在适配器内投影临时参考资料，回放时将其纳入前缀摘要。
 
 search_memory 和 write_memory 经过已有执行器。搜索结果保留本地版本引用，摘要和跨 Run 投影隐藏其正文。写入必须经单次批准，SQLite 提交和 Session 结果提交彼此独立。默认关闭。详见[长期记忆](memory.md)。
 
@@ -67,7 +67,7 @@ ModelClient.preflight 复用通用额度和工具规则，并核对供应商、�
 
 每次进入模型客户端时增加 model_attempt_count。内置适配器在调用 SDK 的 create 前通知当前异步上下文，每次逻辑调用最多增加一次 model_call_count。认证缺失、请求构造或本地预检失败不会产生虚假的未知 Usage。HTTP 拒绝及提交后中断仍计数，未知 Usage 沿用原有规则。统计不能说明 HTTP 请求一定到达供应商，也不能推断计费。未提供提交通知的自定义客户端以调用入口计数。
 
-应用读取 TOML，通过模型别名选择 `ModelConfig`。模型记录实际请求 ID 和可选能力，容量未知用 `None` 表示。Provider 表描述连接地址、认证变量名和 API 协议，同一服务可以配置多组连接。ModelClient 按协议选择适配器，目前实现 `openai-completions` 和 `openai-responses`。
+应用读取 TOML，通过模型别名选择 `ModelConfig`。模型记录实际请求 ID 和可选能力，容量未知用 `None` 表示。Provider 表描述连接地址、认证变量名和 API 协议，同一服务可以配置多组连接。ModelClient 按协议选择适配器，目前实现 `openai-completions`、`openai-responses` 与 `anthropic-messages`。
 
 `ModelContext` 包含本轮消息历史与工具定义。`core.tool_types.ToolDefinition` 描述名称、用途及对象参数 Schema，可以包含嵌套属性。LLM 层只生成工具请求。应用拥有历史，发送前由适配器检查工具 ID 唯一性、结果名称及邻接关系，所有挂起的调用均须有且仅有一个结果。
 
@@ -75,9 +75,9 @@ ModelClient.preflight 复用通用额度和工具规则，并核对供应商、�
 
 一次模型生成依次产生开始、增量和完成事件。开始与完成共用消息 ID。文本连续分片合并为一块，工具分片按厂商索引关联；内部块索引按首次出现顺序分配。工具事件提供累计 ID、累计名称及本次参数分片。收到结束原因后继续接收 Usage，流结束时才解析完整参数对象。缺失结束原因会报错，缺失 Usage 保持未知。`length`、`content_filter` 和 `unknown` 需要上层处理。未来的 AgentEvent 面向整次 Agent 运行。
 
-Chat Completions 分别传输文本与工具列表。发送历史时文本按原序直接拼接，工具调用之间也保持顺序，但两个字段无法保留任意文本与工具块的交错次序。工具错误结果以文本前缀标记。内部时间戳、Usage 等元数据留在本地。首版处理单候选、文本与 function 调用；检测到已知推理内容、音频或旧式 function_call 增量会报协议错误。各厂商未声明的扩展字段需要单独验证。
+Chat Completions 分别传输文本与工具列表。发送历史时文本按原序直接拼接，工具调用之间也保持顺序，但两个字段无法保留任意文本与工具块的交错次序。工具错误结果以文本前缀标记。内部时间戳、Usage 等元数据留在本地。支持单候选、文本、function 调用与显式 reasoning_content 分片。其他已知推理格式、音频或旧式 function_call 增量会报协议错误。各厂商未声明的扩展字段需要单独验证。
 
-兼容性开关限制为连接级 `stream_usage`、模型级 `disable_thinking`（发送 `enable_thinking=false`）和 `output_token_field`（选择 `max_tokens` 或 `max_completion_tokens`）。可选采样参数默认省略。显式输出额度超过已知模型上限会报错。当前没有通用参数透传。
+原有兼容性开关包括连接级 `stream_usage`、模型级 `disable_thinking`（发送 `enable_thinking=false`）和 `output_token_field`（选择 `max_tokens` 或 `max_completion_tokens`）。可选采样参数默认省略。显式输出额度超过已知模型上限会报错。当前没有通用参数透传。
 
 每次调用单独打开 SDK 客户端和响应流。SDK 网络超时默认为 120 秒、最大重试次数为 2，可分别通过 `timeout` 和 `max_retries` 覆盖；超时指网络 I/O，整次生成可由调用方控制。中途断流不会重放。认证缺失、请求失败、消费中断和协议不匹配分别报告 CredentialError、ModelRequestError、ModelStreamError 和 ModelProtocolError。原生 asyncio 取消向上传播。提前退出时使用 `contextlib.aclosing`，单独从 async for 中 break 不能保证立即释放连接。
 
@@ -242,9 +242,27 @@ ApprovalBroker 为每个请求生成一次性 ID，持有等待决定的 Future�
 
 两个连续 Run 的 ID 不同，结束后累计 9 条正式消息（含初始系统提示），Agent 恢复空闲。本次数据反映所选端点与模型的一次运行；取消、超时、恢复等故障路径使用本地可控测试验证。
 
+## 模型元数据与预算（Phase 15.5）
+
+`llm/catalog.py` 按可信端点、协议和模型 ID 精确匹配。AppConfig 加载、Agent 配置与会话切换、ModelClient 预检复用这套规则。未知连接保留用户声明。目录不读取网络、会话或模型输出，也不修改用户文件。
+
+`agent/management.estimate` 计算硬预算和主动阈值。`llm/estimation.wire_cost` 复用适配器投影检查允许回放的内容与实际工具包装，不提交请求。Run 通过 ContextUsageUpdated 发布估算，空闲 TUI 通过 Agent.preview_context_usage 获取当前视图。被动刷新跳过自定义转换、估算器和待恢复批次。独立摘要别名只改变经过过滤的摘要请求，重新安装摘要前仍以主模型校验。见[预算规则](context-management.md)。
+
+## 三协议与推理数据（Phase 15）
+
+正式请求在收到完整且通过校验的 StreamDoneEvent 时先登记用量，再通知进度监听器。若监听器立即取消，已知用量仍属于本次 Run，回复继续受历史提交边界约束。请求记账通过幂等通知避免重复计数。详见[跨模块及计量回归](phase15-final.md)。
+
+`llm/client.py` 根据可信连接的协议选择一个适配器。能力和预算在选模及实际请求前检查。三种适配器都把最终工具定义交给 `llm/functions.py` 观察，执行权来自 `RequestSnapshot.restrict`。Messages 只允许客户端工具。工具结果按前一个助手消息的调用顺序组合为一条 user 消息，原始消息与调用 ID 保持不变。
+
+`anthropic_messages.py` 在使用时才加载官方异步 SDK。状态机校验 message_start、连续且配对的内容块、累计用量和终态。thinking 和 redacted_thinking 不占可见块索引，签名分片按接收顺序组装。遇到服务端工具、身份冲突、非法 JSON、未知停止原因或断流，适配器不会发出完成事件。正常结束、取消和异常均通过异步上下文关闭流和连接。
+
+`llm/history.py` 用增量前缀摘要绑定实际输入，新记录还校验可见投影与私有项的整体摘要。切换后只从统一历史构造新请求，只有来源、模型、协议、端点和前缀都一致时才可带上私有项。旧版 Responses 记录继续核对可见投影。严格模式下缺少需要的推理项会在本地返回兼容性错误。摘要材料通过 payload 排除 provider_data，记忆提取只使用授权用户证据。
+
+`AgentResult.usage` 维持主请求和摘要的合计，新增 main_usage 与现有 summary_usage 分列。HTTP 请求钩子统计重试，后台提取保留独立统计。参见[字段口径与配置](providers.md)和[验收记录](phase15.md)。
+
 ## Responses 协议和本地历史
 
-ModelClient 按 Provider Profile 选择适配器，两种协议共享 SDK 客户端的认证、超时、重试和关闭逻辑。Responses 每轮从转换后的 ModelContext 构造 input，设置 store=false 并请求 reasoning.encrypted_content。该参数控制服务端响应存储，不能单独保证零数据保留。系统指令按原顺序作为 input 消息发送。每项本地工具通过扁平 function 定义、strict=false 暴露，参数检查和审批仍由现有调度入口负责。
+ModelClient 按 Provider Profile 选择适配器，两个 OpenAI 协议共享 SDK 客户端的认证、超时、重试和关闭逻辑。Responses 每轮从转换后的 ModelContext 构造 input，设置 store=false 并请求 reasoning.encrypted_content。该参数控制服务端响应存储，不能单独保证零数据保留。系统指令按原顺序作为 input 消息发送。每项本地工具通过扁平 function 定义、strict=false 暴露，参数检查和审批仍由现有调度入口负责。
 
 流式文本和工具参数事件仅供进度展示。最终内容和 Usage 以终止事件为准，function_call.call_id 对应 ToolCallBlock.id 及 function_call_output.call_id。达到输出上限或过滤时沿用现有停止原因；连接提前结束、模型失败或未知输出类型进入错误处理。取消时释放 SDK 响应和 HTTP 客户端。推理项和临时增量不会作为终端文本显示。
 

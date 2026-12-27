@@ -48,7 +48,7 @@ async def verify(root, url):
     async with MCPManager(servers, base_dir=HERE) as manager:
         print(manager.describe(), flush=True)
         tools = manager.combine(suite.registry.select(["read"]))
-        for alias in ("sol", "official"):
+        for alias in ("sol", "chat"):
             model = config.select_model(alias)
             provider = config.providers[model.provider]
             if (
@@ -115,7 +115,7 @@ async def verify(root, url):
                 )
                 return matched
 
-            if alias == "official":
+            if alias == "chat":
                 yield await check(
                     "HTTP", "请使用可用工具计算 123 × 456。只回答整数。", [WEB], "56088"
                 )

@@ -1,14 +1,26 @@
-# 上下文管理（Phase 10.2）
+# 上下文管理（Phase 10.2–15.5）
 
 ## 使用
 
-在交互终端输入 `/context` 可查看当前有效历史构成的下一次请求估算，包括系统提示、消息、工具定义、窗口、硬预算、剩余空间、主动压缩阈值和最近压缩原因。窗口未知时不会按固定窗口启动主动压缩。`/compact 保留所有路径和未完成事项` 手动调用一次摘要模型。手动维护在空闲且无需恢复时取得 Agent 使用权，可用 `/cancel` 取消。在此期间切换会话、重设模型、重置历史或启动另一 Run 都会被拒绝。
+在交互终端输入 `/context` 可查看当前有效历史构成的下一次请求估算，包括系统提示、消息、工具定义、窗口、硬预算、剩余空间、主动压缩阈值和最近压缩原因。工作窗口与模型输入上限都未知时不按本地阈值主动压缩。`/compact 保留所有路径和未完成事项` 手动调用一次摘要模型。手动维护在空闲且无需恢复时取得 Agent 使用权，可用 `/cancel` 取消。在此期间切换会话、重设模型、重置历史或启动另一 Run 都会被拒绝。
 
 SDK 使用 `await agent.context_usage()`、`await agent.compact(instructions)` 及 `agent.last_compaction`。成功的手动调用返回前后估算、模型、原因和摘要调用的实际 Usage。失败通过异常和 CompactionEnd 事件报告。手动维护独立于上一轮 AgentResult。维护使用独立异步任务。提交前取消会向调用者抛出 CancelledError，不会对调用者所在任务调用 cancel()。重复取消仍等待清理，清理结束前 Agent 保持占用。手动压缩在 CompactionEnd 通知前关闭取消窗口，监听者此时调用 cancel() 返回 False。自动压缩仍属于当前 Run，已提交的摘要不会随 Run 取消而撤销。读取活动原始消息用 `agent.active_history()`；查看当前工作消息用 `agent.state.messages`。
 
 ## 配置与估算
 
-可信用户配置的 `[models.别名]` 支持 `context_window` 和 `max_output_tokens`。在确认所用模型的实际容量后再填写。正式请求的显式输出额度继续使用 `[defaults.request_options].max_tokens`。以下为可选配置示例（数值需随模型调整）。
+官方 OpenAI 端点上的 `gpt-6.2-sol` 默认采用 [Codex 公开模型目录](https://github.com/openai/codex/blob/main/codex-rs/models-manager/models.json#L322-L356)中的工作窗口及[预算算法](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/openai_models.rs#L582-L603)。这些值随项目发布，运行时不依赖本机 Codex。它们与 [Sol API 规格](https://developers.openai.com/api/docs/models/gpt-6.2-sol)分别记录。
+
+| 项目 | 默认值（Token） | 用途 |
+| --- | ---: | --- |
+| 工作窗口 | 500,000 | 本地上下文规划 |
+| 可用输入 | 475,000 | 工作窗口 × 95%，状态栏百分比的分母 |
+| 自动压缩线 | 450,000 | 工作窗口 × 90%，估算严格超过时尝试 |
+| 模型最大输入 | 922,000 | 独立输入上限，不能扩大工作窗口 |
+| 模型最大输出 | 128,000 | 检查显式输出请求，默认不全额预留 |
+
+默认的 25K 是工作窗口与可用输入之差，不会强制给 API 设置输出长度。请求 90K 输出时，可用输入收紧到 410K，压缩线也不超过 410K。若上文有 12K 估算输入，默认状态栏比例约为 2.5%。单条必须保留的任务超过硬预算时会本地失败。
+
+可信用户配置的 `[models.别名]` 支持 `context_window`、`max_input_tokens`、`max_output_tokens`、`effective_context_percent` 和 `auto_compact_percent`。后两项是 1–100 的整数。显式值优先。为 Sol 配置其他工作窗口时，如未另设百分比，沿用通用预留与安全余量算法。兼容服务不按照模型同名推断上限。在确认所用模型的实际容量后再填写。正式请求的显式输出额度继续使用 `[defaults.request_options].max_tokens`。以下为可选配置示例（数值需随模型调整）。
 
 ```toml
 [defaults.context]
@@ -16,15 +28,17 @@ auto = true
 output_reserve = 2048
 safety_margin = 1024
 keep_recent_tokens = 2048
+# 可选。填已配置且允许接收摘要材料的模型别名，默认跟随当前模型
+# summary_model = "official"
 summary_tokens = 512
 summary_timeout = 45.0
 max_attempts_per_turn = 2
 ```
 
-- 硬输入预算为窗口减输出预留，最低为零。显式请求额度优先，其次取策略预留，再取窗口八分之一（最少 1，最多 4096）。缺少显式请求额度时，预留受已配置的模型输出上限约束。
-- 主动阈值为硬预算减安全余量，最低为零。安全余量默认取硬预算八分之一。近期保留目标默认约为阈值的四分之一。阈值未知或为零时，按当前估算量取四分之一。最后一个工具批次可能大于目标。
-- 估算输入来自经过转换和工具组装的 ModelContext。估算器分别处理 ASCII 词段、空白、非 ASCII 字符、标点和 JSON 封装，计入工具 Schema。时间戳、本地 details 及 API Usage 不进入估算。Responses 的不透明 reasoning 项另计数量，密文长度无法换算成真实 token；估算和余量不构成容量保证。
-- 默认启用自动压缩，摘要输出最多 1024 token，并受模型输出额度和窗口八分之一约束。摘要请求超时默认 60 秒，不启用工具和 SDK 重试。可给 Agent 构造函数传入 `estimator(context, model, options, policy)` 返回 ContextUsage。当前没有按历史 API Usage 校准估算。
+- 硬输入预算取窗口减预留与模型输入上限中已知值的最小值，最低为零。仅输入上限已知时直接使用该上限。显式请求额度优先，其次取策略预留，再取窗口八分之一（最少 1，最多 4096）。缺少显式请求额度时，预留受已配置的模型输出上限约束。若配置有效比例，额外保证至少预留该比例对应的窗口差额。
+- 显式 safety_margin 优先，主动阈值为硬预算减该余量，最低为零。否则优先使用工作窗口乘压缩百分比，且不超过硬预算。两者均未指定时，默认从硬预算扣除其八分之一。近期保留目标默认约为阈值的四分之一。阈值未知或为零时，按当前估算量取四分之一。最后一个工具批次可能大于目标。
+- 估算输入来自经过转换和工具组装的 ModelContext。估算器分别处理 ASCII 词段、空白、非 ASCII 字符、标点和 JSON 封装，计入工具 Schema。时间戳、本地 details 及 API Usage 不进入估算。工具定义比较本地与协议包装后的估算，取较大值。按实际前缀检查 Chat reasoning_content、Messages thinking 和 Responses 可见推理摘要。加密内容、签名和遮蔽项只列数量。工作窗口占用与上次 Run 跨多次请求累计的 Usage 分开显示。空闲预览不重新检索下一轮记忆，运行时估算才含该次注入。
+- 默认启用自动压缩，摘要输出最多 1024 token，并受模型输出额度和窗口八分之一约束。摘要请求超时默认 60 秒，不启用工具和 SDK 重试。可给 Agent 构造函数传入 `estimator(context, model, options, policy)` 返回 ContextUsage。当前没有按历史 API Usage 校准估算。指定 summary_model 前须确认该服务可接收已过滤的可见历史及摘要指导。容量、工具禁用及输出约束按摘要模型检查，切换主模型不会改变指定的摘要别名。
 
 ## 提示来源与权限
 
@@ -46,7 +60,7 @@ ContextUsageUpdated、CompactionStart 和 CompactionEnd 提供估算及压缩诊
 
 压缩节点记录 parent_id、摘要及其身份、原样保留的消息 ID、触发原因、模型、前后估算和实际 Usage。恢复时取当前父链上最新节点，在其父节点的权威历史中选择保留消息，再接上该点之后的正式消息和提示变更。Fork 重建父节点链，保留记录使用原始消息 ID，无需维护额外的跨分支节点映射。旧日志仍可读取；旧版程序不支持新压缩记录。内存模式用相同预算、策略和校验，记录内存检查点与原始消息，在绑定持久化会话时按顺序导入。
 
-离线测试使用脚本模型及模拟 HTTP；可选真实验收运行 `python examples/context_acceptance.py`。该示例读取现有用户配置中的 official 别名，限制到 OpenAI 官方地址，只发送合成数据，使用临时目录、有限超时和输出额度。它执行 Responses 工具任务、跨进程恢复以及 gpt-4o-mini Chat Completions 手动压缩验证，产生实际 API 费用。
+离线测试使用脚本模型及模拟 HTTP。可选真实验收运行 `python -X utf8 -m examples.context_acceptance`。该示例要求用户级默认模型为官方 OpenAI Sol Responses，使用临时目录、合成数据和缩小的工作窗口。工具任务、自动压缩、跨进程恢复与手动压缩合计最多六次调用，产生实际 API 费用。见[实测与局限](phase15.5.md)。
 
 Phase 10.3 起，持久化会话扫描日志时按 ID 和工具配对信息校验保留列表，拒绝跨分支、重复、乱序或不完整工具组。连续系统提示发生删除或替换时，按原始节点身份更新有效历史，将新生效的首条系统提示移到摘要之前。保留 ID 必须同时属于当前原始活动路径和工作路径。摘要生成和候选安装以当前有效历史为输入，避免为压缩重新加载旧正文。Resume 和导航从目标路径的索引读取最新摘要、保留消息、后续消息及生效的系统提示和模型记录。旧摘要只在日志校验、显式查阅、导航至旧节点或复制相应路径时需要。无压缩的路径仍需装入其全部有效消息。
 

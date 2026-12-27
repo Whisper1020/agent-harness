@@ -150,7 +150,7 @@ async def checks(root):
     cfg = load_config(ROOT / "config.example.toml")
     active = ActiveToolSet([multiply, add.with_exposure("deferred")])
     yield await check(
-        build(cfg, root, "official", active), "A", QUESTION, ["multiply"], "56088"
+        build(cfg, root, "chat", active), "A", QUESTION, ["multiply"], "56088"
     )
     local = build(cfg, root, "sol", ActiveToolSet([multiply.with_exposure("deferred")]))
     yield await check(
@@ -181,7 +181,7 @@ async def checks(root):
         calc = ActiveToolSet([tools[MULT]])
         suite = Builtins(root, mode="auto-approve")
         yield await check(
-            build(cfg, root, "official", calc, suite),
+            build(cfg, root, "chat", calc, suite),
             "C",
             "请使用可用的外部计算器工具执行乘法 123 × 456，依据实际工具结果回答。",
             [MULT],

@@ -259,7 +259,7 @@ async def test_mix_commands_requests_and_budget(tmp_path, folder):
             )
             ctx = client.contexts[-1]
             cfg = load_config(HERE.parents[1] / "config.example.toml")
-            for alias, build in [("official", _request), ("sol", request_for)]:
+            for alias, build in [("chat", _request), ("sol", request_for)]:
                 model = cfg.select_model(alias)
                 request = build(
                     model, cfg.providers[model.provider], ctx, cfg.request_options

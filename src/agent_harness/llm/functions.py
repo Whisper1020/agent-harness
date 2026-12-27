@@ -1,4 +1,4 @@
-"""Shared projection for the two wire formats and the Agent's dispatch boundary."""
+"""Shared projection for the wire formats and the Agent's dispatch boundary."""
 
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -10,7 +10,7 @@ from .types import NamedFunction, RequiredChoice
 
 
 def resolve_functions(tools, choice):
-    """Both adapters send every definition in this projection, in order."""
+    """Adapters send every definition in this projection, in order."""
     definitions = tuple(tools)
     names = tuple(t.name for t in definitions)
     if len(set(names)) != len(names):
@@ -65,13 +65,24 @@ def observe_functions(callback, choice=None):
         _on_functions.reset(token)
 
 
-def bind_functions(request):
+def bind_functions(request, *, messages=False):
     observer = _on_functions.get()
     if observer is None:
         return
     observe, expected = observer
     tools = []
     for field in request.get("tools", ()):
+        if messages:
+            if set(field) != {"name", "description", "input_schema"}:
+                raise ModelCompatibilityError("Unexpected Messages tool.")
+            tools.append(
+                ToolDefinition(
+                    name=field["name"],
+                    description=field["description"],
+                    parameters=field["input_schema"],
+                )
+            )
+            continue
         if field.get("type") != "function":
             raise ModelCompatibilityError("Unexpected non-function tool.")
         spec = field.get("function", field)
@@ -83,6 +94,13 @@ def bind_functions(request):
             )
         )
     choice = request.get("tool_choice")
+    if messages and choice is not None:
+        kind = choice["type"]
+        choice = (
+            NamedFunction(name=choice["name"])
+            if kind == "tool"
+            else {"any": "required", "auto": "auto", "none": "none"}[kind]
+        )
     if isinstance(choice, dict):
         choice = NamedFunction(name=choice.get("function", choice)["name"])
     if isinstance(expected, RequiredChoice) and choice != "required":

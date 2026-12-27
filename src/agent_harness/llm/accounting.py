@@ -3,6 +3,48 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from agent_harness.core.messages import Usage
+
+_http = ContextVar("model_http", default=None)
+
+
+@contextmanager
+def count_http(callback):
+    token = _http.set(callback)
+    try:
+        yield
+    finally:
+        _http.reset(token)
+
+
+async def http_attempt(request):
+    callback = _http.get()
+    if callback:
+        callback()
+
+
+def openai_usage(value, *, chat=False):
+    if value is None:
+        return None
+    observe_usage(value)
+    inp, out = (
+        ("prompt_tokens", "completion_tokens")
+        if chat
+        else ("input_tokens", "output_tokens")
+    )
+    cached = getattr(getattr(value, inp + "_details", None), "cached_tokens", None)
+    if chat and cached is None:
+        cached = getattr(value, "prompt_cache_hit_tokens", None)
+    return Usage(
+        input_tokens=getattr(value, inp, None),
+        output_tokens=getattr(value, out, None),
+        cached_input_tokens=cached,
+        reasoning_tokens=getattr(
+            getattr(value, out + "_details", None), "reasoning_tokens", None
+        ),
+    )
+
+
 _on_submit = ContextVar("model_submit", default=None)
 
 
@@ -53,4 +95,18 @@ def observe_usage(usage):
         details = getattr(usage, "input_tokens_details", None) or getattr(
             usage, "prompt_tokens_details", None
         )
-        values.append(getattr(details, "cached_tokens", None))
+        values.append(
+            getattr(
+                details,
+                "cached_tokens",
+                getattr(
+                    usage,
+                    "cache_read_input_tokens",
+                    getattr(
+                        usage,
+                        "cached_input_tokens",
+                        getattr(usage, "prompt_cache_hit_tokens", None),
+                    ),
+                ),
+            )
+        )

@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .core.tool_types import ExposurePolicy
+from .llm.catalog import resolve_model
 from .llm.types import ContextPolicy, ModelConfig, ProviderConfig, RequestOptions
 from .mcp.config import ServerConfig, ServerName
 from .memory.config import MemoryConfig
@@ -44,13 +45,16 @@ class AppConfig(BaseModel):
     @model_validator(mode="after")
     def check_references(self) -> Self:
         for key, provider in self.providers.items():
-            if key != provider.id or provider.api_protocol not in {
-                "openai-completions",
-                "openai-responses",
-            }:
+            if key != provider.id:
                 raise ValueError("provider ID mismatch or unsupported API protocol")
         if any(model.provider not in self.providers for model in self.models.values()):
             raise ValueError("model references an unknown provider")
+        self.models = {
+            alias: resolve_model(m, self.providers[m.provider])
+            for alias, m in self.models.items()
+        }
+        if self.context.summary_model and self.context.summary_model not in self.models:
+            raise ValueError("unknown context summary model alias")
         if (
             self.memory.extraction.model
             and self.memory.extraction.model not in self.models

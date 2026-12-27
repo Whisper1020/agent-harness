@@ -14,7 +14,13 @@ from agent_harness.hooks import (
     HookFailure,
     HookType,
 )
+from agent_harness.llm.catalog import resolve_model
 from agent_harness.llm.client import ModelClient, validate_options
+from agent_harness.llm.errors import (
+    CredentialError,
+    ModelAccessError,
+    ModelServiceError,
+)
 from agent_harness.llm.events import (
     StreamDoneEvent,
     StreamStartEvent,
@@ -286,6 +292,14 @@ class Agent:
             options.tool_choice if options else None,
         )
 
+    def _resolve(self, config):
+        if isinstance(self._client, ModelClient):
+            provider = self._client.config.providers.get(config.model.provider)
+            return config.model_copy(
+                update={"model": resolve_model(config.model, provider)}
+            )
+        return config
+
     def _preflight(self, config, tools, messages):
         # Custom projections may remove tool history. Check their real output at dispatch.
         visible = (
@@ -312,8 +326,9 @@ class Agent:
             raise ValueError(
                 "Use session management for persistent history and model changes."
             )
-        self._idle()
+        self._ready()
         checked = AgentConfig.model_validate(config.model_dump(warnings="error"))
+        checked = self._resolve(checked)
         self._preflight(checked, self._tools, self._state.messages)
         self._config = checked
 
@@ -495,6 +510,7 @@ class Agent:
             self._config.model_dump() | {"model": model.model_dump(warnings="error")}
         )
 
+        config = self._resolve(config)
         self._preflight(
             config, self._tools, self._state.messages if messages is None else messages
         )
@@ -667,10 +683,42 @@ class Agent:
                     )
         return ctx
 
-    def _measure(self, ctx):
-        return self._estimator(
-            ctx, self._config.model, self._config.request_options, self._config.context
+    def _estimate_context(self, ctx, model, options, policy, *, skill_message=None):
+        if self._estimator is not estimate:
+            return self._estimator(ctx, model, options, policy)
+        provider = (
+            self._client.config.providers.get(model.provider)
+            if isinstance(self._client, ModelClient)
+            else None
         )
+        return estimate(
+            ctx, model, options, policy, provider=provider, skill_message=skill_message
+        )
+
+    def _measure(self, ctx):
+        skill = None
+        if self._skills and self._skills.guidance(self._catalog_enabled()):
+            skill = ctx.messages[int(bool(self._config.application_prompt))]
+        return self._estimate_context(
+            ctx,
+            self._config.model,
+            self._config.request_options,
+            self._config.context,
+            skill_message=skill,
+        )
+
+    async def preview_context_usage(self):
+        """Passive UI refresh must never trigger application transforms or recovery."""
+        if (
+            self.is_running
+            or self.requires_recovery
+            or self._hooks.has(HookType.TRANSFORM_CONTEXT)
+            or self._transform is not default_transform_context
+            or self._convert is not default_convert_to_llm
+            or self._estimator is not estimate
+        ):
+            return None
+        return await self.context_usage()
 
     async def context_usage(self):
         if not self._hooks.has(HookType.TRANSFORM_CONTEXT):
@@ -684,6 +732,13 @@ class Agent:
     ):
         policy = self._config.context
         model = self._config.model
+        if policy.summary_model:
+            settings = getattr(self._client, "config", None)
+            if not settings or policy.summary_model not in settings.models:
+                raise AgentContextError(
+                    "Set a trusted summary model alias in the client configuration."
+                )
+            model = settings.select_model(policy.summary_model)
         source = self._history.compaction_source()
         record.compaction_attempts += 1
         emit(CompactionStart(reason, before.total))
@@ -723,7 +778,7 @@ class Agent:
                 previous,
                 transcript,
                 instructions,
-                self._estimator,
+                self._estimate_context,
                 record.request(self._client, summary=True),
                 guidance if self._hooks.has(HookType.BEFORE_COMPACTION) else None,
             )
@@ -784,6 +839,12 @@ class Agent:
         except AgentContextError as exc:
             diagnostic = str(exc)
             raise
+        except ModelServiceError as exc:
+            diagnostic = "Summary request failed. " + str(exc)
+            raise AgentContextError(diagnostic) from None
+        except (ModelAccessError, CredentialError) as exc:
+            diagnostic = "Check the summary model credential and permissions."
+            raise AgentContextError(diagnostic) from exc
         except Exception as exc:
             diagnostic = "Summary request or context preparation failed."
             raise AgentContextError(diagnostic) from exc

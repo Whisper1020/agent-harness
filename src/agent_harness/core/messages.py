@@ -14,6 +14,7 @@ from pydantic import (
     NonNegativeInt,
     TypeAdapter,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -68,6 +69,19 @@ class Usage(BaseModel):
 
     input_tokens: NonNegativeInt | None = None
     output_tokens: NonNegativeInt | None = None
+    cached_input_tokens: NonNegativeInt | None = None
+    cache_creation_input_tokens: NonNegativeInt | None = None
+    reasoning_tokens: NonNegativeInt | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        # Preserve the shape of old records when there is no breakdown.
+        values = handler(self)
+        return {
+            k: v
+            for k, v in values.items()
+            if k in ("input_tokens", "output_tokens") or v is not None
+        }
 
 
 StopReason = Literal["stop", "tool_calls", "length", "content_filter", "unknown"]
@@ -92,6 +106,7 @@ class ProviderMessageData(BaseModel):
     model: str
     endpoint: str
     prefix_digest: str
+    integrity: str | None = None
     items: list[dict[str, JsonValue]] = Field(repr=False)
 
     _finite = field_validator("items")(_finite_json)

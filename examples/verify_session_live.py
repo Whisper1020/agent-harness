@@ -192,8 +192,8 @@ def main():
         invoke("branches", sol)
         invoke("fork_check", sol)
         invoke("code_resume", invoke("code"))
-        mini = invoke("first", alias="official")
-        invoke("double", mini, "official")
+        mini = invoke("first", alias="chat")
+        invoke("double", mini, "chat")
 
 
 if __name__ == "__main__":

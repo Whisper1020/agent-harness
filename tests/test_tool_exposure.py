@@ -257,7 +257,7 @@ def wire(ctx, opts, alias):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("alias", ["official", "sol"])
+@pytest.mark.parametrize("alias", ["chat", "sol"])
 @pytest.mark.parametrize(
     "choice",
     [

@@ -147,7 +147,7 @@ def options(app, kind):
             current = "当前 · " if alias == dispatch.alias else ""
             yield Item(
                 alias,
-                f"{current}{alias}  {m.id}  ·  {m.provider}  ·  工具 {tools}  窗口 {m.context_window or '未知'}",
+                f"{current}{alias}  {m.id}  ·  {m.provider}  ·  工具 {tools}  工作窗口 {m.context_window or '未知'}",
             )
     elif kind == "/permission":
         for value, label in (

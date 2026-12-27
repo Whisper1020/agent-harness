@@ -126,7 +126,11 @@ class Controller(Dispatch):
                 u = await self.context(name, arg)
                 last = self.agent.last_compaction
                 self.renderer.line(
-                    f"Estimated input={u.total} (system={u.systems}, messages={u.messages}, tools={u.tools}); window={u.window or 'unknown'} hard={u.hard} remaining={u.remaining} threshold={u.threshold} opaque_reasoning_items={u.opaque_items} auto={self.agent.auto_compaction} latest={last.reason if last else '-'}"
+                    f"Estimated input={u.total} (system={u.systems}, messages={u.messages}, tools={u.tools}) "
+                    f"model={u.model_id} protocol={u.protocol} reserve={u.reserve} max_input={u.input_limit} max_output={u.output_limit} "
+                    f"skills_in_system={u.skills} memory_in_messages={u.memory} results_in_messages={u.tool_results} "
+                    f"reasoning={u.reasoning} overhead={u.overhead + 3} last_run(in/out)={usage(self.agent.status.last_usage)} "
+                    f"window={u.window or 'unknown'} hard={u.hard} remaining={u.remaining} threshold={u.threshold} opaque_reasoning_items={u.opaque_items} auto={self.agent.auto_compaction} latest={last.reason if last else '-'}"
                 )
         except asyncio.CancelledError:
             self.renderer.line("Context operation cancelled.")

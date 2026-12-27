@@ -209,7 +209,7 @@ async def main():
         async with listener() as url:
             checks = [
                 ok
-                for alias in (("sol",) if only else ("sol", "official"))
+                for alias in (("sol",) if only else ("sol", "chat"))
                 async for ok in verify(Path(tmp), url, alias, architecture_only=only)
             ]
             print(sum(checks), "/", len(checks))

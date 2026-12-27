@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 import openai
 
+from ..accounting import http_attempt
 from ..errors import ModelRequestError
 
 
@@ -13,7 +14,9 @@ async def sdk_client(provider, options, api_key):
         raise ModelRequestError(
             "ambient SDK custom headers are incompatible with per-provider authentication"
         )
-    async with httpx.AsyncClient(follow_redirects=False, trust_env=False) as transport:
+    async with httpx.AsyncClient(
+        follow_redirects=False, trust_env=False, event_hooks={"request": [http_attempt]}
+    ) as transport:
         async with openai.AsyncOpenAI(
             api_key=api_key,
             base_url=provider.base_url,

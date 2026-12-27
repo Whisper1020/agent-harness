@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent_harness.agent.management import estimate
 from agent_harness.core.estimation import count_text
 from agent_harness.core.messages import SystemMessage, TextBlock, UserMessage
+from agent_harness.llm.accounting import count_http
 from agent_harness.llm.types import ContextPolicy, ModelContext, RequestOptions
 
 from .topics import subject
@@ -92,6 +93,10 @@ class ExtractionStats:
     input_tokens: int = 0
     output_tokens: int = 0
     missing_usage: int = 0
+    cached_input_tokens: int | None = None
+    cache_creation_input_tokens: int | None = None
+    reasoning_tokens: int | None = None
+    http_requests: int | None = None
     estimated_input: int = 0
     estimated_output: int = 0
     extraction_seconds: float = 0
@@ -214,7 +219,16 @@ class MemoryExtractor:
                 ),
             ]
         )
-        usage = estimate(ctx, self.model, self.options, ContextPolicy())
+        from agent_harness.llm.client import ModelClient
+
+        provider = (
+            self.client.config.providers.get(self.model.provider)
+            if isinstance(self.client, ModelClient)
+            else None
+        )
+        usage = estimate(
+            ctx, self.model, self.options, ContextPolicy(), provider=provider
+        )
         if usage.total > self.config.max_input_tokens or (
             usage.threshold is not None and usage.total > usage.threshold
         ):
@@ -233,8 +247,24 @@ class MemoryExtractor:
         start = perf_counter()
         self.inflight = True
         try:
-            async with asyncio.timeout(self.config.timeout):
-                response = await self.client.complete(self.model, ctx, self.options)
+            if (
+                getattr(self.client, "reports_http", False)
+                and stats.http_requests is None
+            ):
+                stats.http_requests = 0
+
+            def sent():
+                stats.http_requests = (stats.http_requests or 0) + 1
+
+            with count_http(sent):
+                async with asyncio.timeout(self.config.timeout):
+                    response = await self.client.complete(self.model, ctx, self.options)
+        except BaseException:
+            stats.missing_usage += 1
+            stats.cached_input_tokens = stats.cache_creation_input_tokens = (
+                stats.reasoning_tokens
+            ) = None
+            raise
         finally:
             self.inflight = False
             elapsed = perf_counter() - start
@@ -245,6 +275,20 @@ class MemoryExtractor:
         usage = response.usage
         if not usage or usage.input_tokens is None or usage.output_tokens is None:
             stats.missing_usage += 1
+        for key in (
+            "cached_input_tokens",
+            "cache_creation_input_tokens",
+            "reasoning_tokens",
+        ):
+            amount = getattr(usage, key, None)
+            prior = getattr(stats, key)
+            if stats.extraction_calls + stats.consolidation_calls == 1:
+                prior = 0
+            setattr(
+                stats,
+                key,
+                prior + amount if prior is not None and amount is not None else None,
+            )
         if usage:
             stats.input_tokens += usage.input_tokens or 0
             stats.output_tokens += usage.output_tokens or 0

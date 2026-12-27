@@ -14,7 +14,7 @@ from agent_harness.core.messages import (
     message_adapter,
 )
 from agent_harness.core.tool_types import ToolName
-from agent_harness.llm.accounting import count_request
+from agent_harness.llm.accounting import count_http, count_request, submitted
 from agent_harness.llm.client import ModelClient
 from agent_harness.llm.errors import (
     ContextOverflow,
@@ -23,6 +23,7 @@ from agent_harness.llm.errors import (
     ModelCompatibilityError,
     ModelError,
     ModelProtocolError,
+    ModelServiceError,
 )
 from agent_harness.llm.events import (
     StreamDoneEvent,
@@ -100,14 +101,12 @@ def _total_usage(usages):
         counts = [getattr(u, field, None) for u in usages]
         return sum(counts) if counts and None not in counts else None
 
-    if not any(
-        u and (u.input_tokens is not None or u.output_tokens is not None)
+    values = {key: total(key) for key in Usage.model_fields}
+    reported = any(
+        u and any(getattr(u, key) is not None for key in Usage.model_fields)
         for u in usages
-    ):
-        return None
-    return Usage(
-        input_tokens=total("input_tokens"), output_tokens=total("output_tokens")
     )
+    return Usage(**values) if reported else None
 
 
 @dataclass
@@ -118,6 +117,8 @@ class _Record:
     turn: int = 0
     usages: list[Usage | None] = field(default_factory=list)
     model_attempts: int = 0
+    http: int | None = None
+    summary_http: int | None = None
     turn_attempt_start: int = 0
     compaction_attempts: int = 0
     compaction_successes: int = 0
@@ -146,7 +147,15 @@ class _Record:
                 self.summary_indices.append(len(self.usages))
             self.usages.append(None)
 
-        with count_request(client, submitted):
+        if getattr(client, "reports_http", False) and self.http is None:
+            self.http = self.summary_http = 0
+
+        def sent():
+            self.http = (self.http or 0) + 1
+            if summary:
+                self.summary_http = (self.summary_http or 0) + 1
+
+        with count_request(client, submitted), count_http(sent):
             yield
 
     @property
@@ -219,6 +228,11 @@ class _Record:
             self.summary_calls,
             _total_usage([self.usages[i] for i in self.summary_indices]),
             model_attempt_count=self.model_attempts,
+            main_usage=_total_usage(
+                [u for i, u in enumerate(self.usages) if i not in self.summary_indices]
+            ),
+            http_requests=self.http,
+            summary_http_requests=self.summary_http,
         )
 
 
@@ -254,7 +268,6 @@ async def _stream_assistant(record, config, client, model_context, emit, exposur
 
     with record.request(client), observe_functions(restrict, exposure.choice):
         done = await _consume_stream(record, config, client, model_context, emit)
-    record.usages[-1] = done.usage
     return done, snapshot
 
 
@@ -298,6 +311,10 @@ async def _consume_stream(record, config, client, model_context, emit):
                             )
                 except (ValueError, TypeError):
                     raise AgentProtocolError("Invalid final message.") from None
+                # A listener may cancel at StreamDone. Keep reported costs even
+                # if the assistant message never commits. Submission is idempotent.
+                submitted()
+                record.usages[-1] = done.usage
             elif isinstance(event, (TextDeltaEvent, ToolCallDeltaEvent)):
                 kind = "text" if isinstance(event, TextDeltaEvent) else "tool_call"
                 if kinds.setdefault(event.content_index, kind) != kind:
@@ -505,7 +522,9 @@ async def _agent_loop(
             ToolTimeoutError,
             ToolUncertainError,
         ) as exc:
-            if isinstance(exc, (AgentContextError, ModelCompatibilityError)):
+            if isinstance(
+                exc, (AgentContextError, ModelCompatibilityError, ModelServiceError)
+            ):
                 record.diagnostic = str(exc)
             if isinstance(exc, CredentialError):
                 record.diagnostic = "Missing model credential. Check the configured API key environment variable or .env file."

@@ -132,11 +132,11 @@ async def test_cli_launch_with_mock_provider(tmp_path, monkeypatch, capsys):
         httpx.AsyncClient, "_transport_for_url", lambda self, url: transport
     )
     options = parse_args(
-        ["run", "--config", str(path), "--model", "official", "--demo-tools", "计算"]
+        ["run", "--config", str(path), "--model", "chat", "--demo-tools", "计算"]
     )
     assert await launch(options) == 0
     (request,) = requests
-    assert request["model"] == "gpt-4o-mini"
+    assert request["model"] == "gpt-5.4-mini"
     assert request["messages"][-1]["content"] == "计算"
     assert request["tools"][0]["function"]["name"] == "multiply"
     assert capsys.readouterr().out == "答案\n"

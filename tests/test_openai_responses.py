@@ -270,10 +270,16 @@ async def test_timeout_closes_unfinished_response(service):
     client, bodies, _ = service
     body = Body([], wait=True)
     bodies.append(body)
-    with pytest.raises(TimeoutError):
-        async with asyncio.timeout(0.1):
-            await client.complete(model, ModelContext(messages=[user]))
-    assert body.closed
+    # Start the timeout only once the mock stream is open and blocked on a read.
+    async with asyncio.timeout(10), asyncio.TaskGroup() as group:
+        request = group.create_task(
+            client.complete(model, ModelContext(messages=[user]))
+        )
+        await body.waiting.wait()
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0):
+                await request
+    assert request.cancelled() and body.closed
 
 
 async def test_refusal_is_text(service):

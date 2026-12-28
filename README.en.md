@@ -1,0 +1,55 @@
+# Agent Harness
+
+[![CI](https://github.com/Whisper1020/agent-harness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Whisper1020/agent-harness/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](pyproject.toml)
+[![Apache License 2.0](https://img.shields.io/badge/License-Apache--2.0-26735D)](LICENSE)
+
+[简体中文](README.md) · [Architecture](docs/architecture.md) · [Evaluation](docs/phase16.4.md)
+
+A Python 3.12 agent runtime with a terminal UI, tool approvals, persistent sessions and an evaluation framework. The SDK, CLI and Textual UI share the same execution loop. Most detailed documentation is in Chinese.
+
+![A terminal session checking a synthetic payment batch with MCP and running local tests](docs/assets/order-audit.gif)
+
+The recording uses synthetic orders. Two merchants share an event ID, and one payment was retried. The agent inspects the batch, updates the deduplication logic and runs six tests. An approval script limits the changes to the demo workspace. Waiting time is shortened.
+
+## Try it without an API key
+
+Run these commands from a checkout in a Python 3.12 virtual environment. Installation downloads dependencies. The demo uses a simulated model and executes a local tool.
+
+```sh
+python -m pip install -e .
+python -X utf8 -m examples.tool_discovery_demo.run_demo
+```
+
+Look for `Result 56088`. The multiplication tool becomes visible after discovery. Its temporary definition expires at the end of the run.
+
+## Connect a model
+
+Install the UI with `python -m pip install -e ".[tui]"`. Configure a supported model using the [configuration template](config.example.toml) and [provider examples](examples/providers.toml). Keep credentials outside the repository. Choose a model available to your account. Real requests may incur charges.
+
+```sh
+agent-harness chat --tui --permission-mode read-only
+```
+
+Start in an isolated project. Review any extensions, MCP servers and permissions before enabling them. See [security guidance](SECURITY.md).
+
+- **Protocols** include Chat Completions, Responses and Anthropic Messages, with streaming and tool calls.
+- **Execution** supports per-tool approvals, cancellation, recovery, session branches and forks.
+- **Context** includes budget tracking, history compression, deferred tools and optional SQLite memory.
+- **Evaluation** uses isolated trials, paired comparisons, bounded transport retries and usage records for each attempt.
+
+## What the experiments showed
+
+The frozen study ran 444 GPT-6.2 Sol trials over the Responses API. Of these, 432 were valid. A separate set of 45 deterministic trials exercised engineering constraints. Repetitions and derived scenarios share source tasks.
+
+| Study | Observation |
+| --- | --- |
+| BFCL V4 multi-turn subset | 30 tasks, 33/89 official passes and 28/89 strict passes. These are subset results. |
+| Tool discovery, 100 tools | 64.75% fewer tokens across 43 matched pairs. Strict passes fell from 15/44 to 9/44. Mean latency increased by 4.64 s. |
+| Context compression | 52.31% fewer tokens including summaries across 30 pairs. Mean latency increased by 43.82 s. |
+| Cross-session memory | Complete task success went from 3/30 with memory off to 13/30 with automatic memory. Both started empty. |
+| Fault injection | 45/45 passed across 15 controlled scenarios. |
+
+For an offline example, run `python -X utf8 -m evals run --config examples/eval_demo.json --mock`. See the [frozen study](docs/phase16.4.md) for sample sizes, scoring and limitations. The [BFCL setup](docs/evaluation-suites.md) requires a separate pinned checkout.
+
+[Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Third-party materials](THIRD_PARTY.md)

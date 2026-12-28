@@ -1,5 +1,11 @@
 # Agent Harness
 
+[![CI](https://github.com/Whisper1020/agent-harness/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Whisper1020/agent-harness/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](pyproject.toml)
+[![Apache License 2.0](https://img.shields.io/badge/License-Apache--2.0-26735D)](LICENSE)
+
+[English](README.en.md) · [贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md)
+
 **支持工具调用与会话恢复的 Python Agent 框架。** 可嵌入应用，也可直接在终端使用。
 
 `Python 3.12`　`asyncio`　`Chat Completions`　`Responses`　`Anthropic Messages`　`MCP`　`SQLite`
@@ -168,3 +174,7 @@ python -X utf8 -m evals run --config examples/eval_demo.json --mock
 | 工具与记忆 | [MCP](docs/mcp.md) · [工具发现](docs/tool-discovery.md) · [长期记忆](docs/memory.md) |
 | 自定义行为 | [Extensions](docs/extensions.md) · [Hooks](docs/hooks.md) · [Skills](docs/skills.md) |
 | 参与开发 | [路线图](docs/roadmap.md) · [开发约定](AGENTS.md) · [测试用例](tests/) |
+
+## 许可
+
+本项目采用 [Apache License 2.0](LICENSE)。外部 BFCL 任务与评判代码的来源、使用方式及依赖许可见[第三方材料](THIRD_PARTY.md)。

@@ -25,3 +25,26 @@ dist/
 eval_results/
 Phase16.4-Baseline.zip
 Phase16.4-Baseline.zip.sha256
+
+# Local credentials, sessions, evaluation and repository backups
+*.p12
+*.pfx
+*.keyring
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.bundle
+*.bundle.sha256
+*.log
+/commit-map.csv
+/.ci/bfcl-upstream/
+/sessions/
+/traces/
+/runs/
+/artifacts/
+/.envrc
+/config.local.toml

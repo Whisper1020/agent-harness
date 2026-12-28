@@ -1,5 +1,7 @@
 # Phase 16.2 实施与验收报告
 
+> 文中 Git 版本号对应整理署名后的等价提交。原始实验快照独立保存，复核时以当时的输入、配置和源码指纹为准。
+
 > 本页保留该阶段的验收记录。当前执行方法见[运行指南](evaluation-live.md)，正式 Test 成绩和限制见[Phase 16.4](phase16.4.md)。
 
 **结论**　公开子集、四个专项方向与离线评分流程已验收。BFCL 官方原始参考与转换后参考均为 40/40 通过，工具返回和环境状态逐轮一致。真实模型未参加本轮评测。禁止把参考回放、固定探针或本地脚本结果写成排行榜成绩或真实模型收益。
@@ -8,7 +10,7 @@
 
 ## 1. 基线和交付范围
 
-- Windows、Conda agent-harness、Python 3.12.16。开发前 main HEAD 为 `6478f584aaf880aaec5749dcb9c86aa7e3523adf`，工作区已有 Phase 16.1 未提交成果。开发前全量 1,116 项通过，142.30 秒。保留原改动，未暂存、提交或推送。
+- Windows、Conda agent-harness、Python 3.12.16。开发前 main 基线对应 `6478f584aaf880aaec5749dcb9c86aa7e3523adf`，工作区已有 Phase 16.1 未提交成果。开发前全量 1,116 项通过，142.30 秒。保留原改动，未暂存、提交或推送。
 - 已复核 Phase 16.1 报告与使用说明、SDK 生命周期、模型与计量、工具注册和权限、RunExposure、Session、压缩及 Memory。核心包、原有测试、算法、认证和依赖清单未改动。
 - src/evals 目前为 21 个 Python 文件，3,660 物理行。上一阶段为 13 个文件、1,891 行。新增 tests/test_eval_suites.py 共 331 行，14 个 pytest 测试实例。新增数据、上游锁、5 个实验配置、架构和使用说明。行数含注释及空行。
 - 新增 bfcl、catalog、public、audit、freeze、suites、project、fault 模块，扩展原有加载、驱动、采集、评分和报告。Agent.run、SessionManager、ApprovalBroker、ToolExecutor、RunExposure、自动压缩和 MemoryScheduler 继续承担实际行为。

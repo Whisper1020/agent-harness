@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Check out Agent Harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install development dependencies
+        run: |
+          python -m pip install -e ".[dev,tui,mcp,anthropic]"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Lint and format
+        run: |
+          python -m ruff check .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m ruff format --check .
+      - name: Prepare isolated MCP v1 interpreter
+        run: |
+          $legacy = Join-Path $env:RUNNER_TEMP "mcp-v1"
+          python -m venv $legacy
+          $exe = Join-Path $legacy "Scripts/python.exe"
+          & $exe -m pip install "mcp>=1.12,<2"
+          "LEGACY_MCP_PYTHON=$exe" >> $env:GITHUB_ENV
+      - name: Check out pinned BFCL reference files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ShishirPatil/gorilla
+          ref: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+          path: .ci/bfcl-upstream
+          sparse-checkout: berkeley-function-call-leaderboard/bfcl_eval
+          persist-credentials: false
+      - name: Verify frozen inputs and plans without calling a model
+        run: |
+          $env:BFCL_ROOT = (Resolve-Path ".ci/bfcl-upstream").Path
+          "BFCL_ROOT=$env:BFCL_ROOT" >> $env:GITHUB_ENV
+          python -m evals.freeze verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m evals.formal verify
+      - name: Run offline regression tests
+        run: python -m pytest -q --tb=short
+      - name: Run standalone TUI preview tests
+        run: python -m pytest -q --tb=short examples/tui_preview/test_preview.py

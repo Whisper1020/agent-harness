@@ -1,5 +1,7 @@
 # Phase 16.2.1 评分与实验复核
 
+> 文中 Git 版本号对应整理署名后的等价提交。原始实验快照独立保存，复核时以当时的输入、配置和源码指纹为准。
+
 > 本页保留该阶段的验收记录。当前执行方法见[运行指南](evaluation-live.md)，正式 Test 成绩和限制见[Phase 16.4](phase16.4.md)。
 
 [评测设计和复现命令](evaluation-suites.md) · [冻结清单](../datasets/manifest.json) · [专项测试](../tests/test_eval_suites.py) · [旧版报告](phase16.2.md)
@@ -8,7 +10,7 @@
 
 ## 范围与复现边界
 
-- 以本机 Windows、Conda agent-harness、Python 3.12.16 为准。开发前 main HEAD 为 `6478f584aaf880aaec5749dcb9c86aa7e3523adf`，保留 Phase 16.1、16.2 未提交工作。未改 Agent 核心、模型供应商配置、依赖或上游源码。未暂存、提交或推送。
+- 以本机 Windows、Conda agent-harness、Python 3.12.16 为准。开发前 main 基线对应 `6478f584aaf880aaec5749dcb9c86aa7e3523adf`，保留 Phase 16.1、16.2 未提交工作。未改 Agent 核心、模型供应商配置、依赖或上游源码。未暂存、提交或推送。
 - 阶段编号 16.2.1，冻结数据从 16.2.1 升为 **16.2.2**。清单 SHA-256 为 `6e26aed7fcd5bbf71dd7ed4763ac90c70124e4a92fb46e5bda6938e92adb11d9`，记录 43 个文件。此前归档的 250 个文件摘要全部复核。评分、目录、提示与试验标识变更，禁止跨版直接合并对比。
 - 保留 BFCL V4 上游提交 `6ea57973c7a6097fd7c5915698c54c17c5b1b6c8`、父题和划分，沿用 40 个公开来源，新增的自然历史复用 15 个长上下文来源。110 个主场景加 24 个补充场景中，自建条目共 44 个。按配置做一次重复，随机种子 162，八组均使用模拟客户端、Sol 元数据和 Responses 本地构造。分组标签保留 Dev/Test，未用真实模型做正式留出评测。
 - 新增 [evidence.py](../src/evals/evidence.py) 和 [controlled.py](../src/evals/controlled.py)。调整公开任务评分、工具目录、环境和驱动注册、计时采集、指标汇总、报告和冻结校验。更新 E4，新增三个补充实验和数据文件。旧版 TrialResult 没有 timings 时不推断耗时。

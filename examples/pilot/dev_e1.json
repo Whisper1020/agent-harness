@@ -1,0 +1,23 @@
+{
+  "experiment_id": "e1_bfcl",
+  "suite": "e1",
+  "dataset": "../../datasets/public/bfcl/cases.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "original"
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  },
+  "mode": "live",
+  "split": "dev",
+  "order": "balanced",
+  "repetitions": 2
+}

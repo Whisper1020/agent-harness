@@ -1,0 +1,24 @@
+{
+  "experiment_id": "e5_reliability",
+  "suite": "e5",
+  "dataset": "../../datasets/reliability/cases.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "engineering",
+      "read_memory": true
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  },
+  "mode": "mock",
+  "split": "dev",
+  "order": "balanced",
+  "repetitions": 2
+}

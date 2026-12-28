@@ -1,0 +1,35 @@
+{
+  "experiment_id": "study_e2",
+  "suite": "e2",
+  "dataset": "../../datasets/discovery/cases.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "minimal"
+    },
+    {
+      "name": "direct"
+    },
+    {
+      "name": "deferred",
+      "exposure": "deferred"
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  },
+  "catalog_size": 100,
+  "mode": "live",
+  "split": "dev",
+  "order": "balanced",
+  "repetitions": 2,
+  "case_ids": [
+    "e2_multi_turn_base_83",
+    "e2_multi_turn_base_127"
+  ]
+}

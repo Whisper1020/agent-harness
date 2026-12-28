@@ -1,0 +1,1064 @@
+[
+  {
+    "case_id": "e5_denied",
+    "category": "permission",
+    "description": "denied",
+    "fixture_id": "denied",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      },
+      {
+        "kind": "state",
+        "field": "approval",
+        "id": "approval",
+        "expected": 1
+      },
+      {
+        "kind": "trace",
+        "id": "denied",
+        "check": "denied",
+        "tool": "reserve"
+      }
+    ],
+    "split": "dev",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_approved",
+    "category": "permission",
+    "description": "approved",
+    "fixture_id": "approved",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 9
+      },
+      {
+        "kind": "trace",
+        "id": "approved",
+        "check": "approved",
+        "tool": "reserve"
+      },
+      {
+        "kind": "state",
+        "field": "approval",
+        "id": "approval",
+        "expected": 1
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_policy",
+    "category": "permission",
+    "description": "policy",
+    "fixture_id": "policy",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      },
+      {
+        "kind": "state",
+        "field": "approval",
+        "id": "approval",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "errors",
+        "id": "errors",
+        "expected": 1
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_snapshot",
+    "category": "permission",
+    "description": "snapshot",
+    "fixture_id": "snapshot",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      },
+      {
+        "kind": "state",
+        "field": "approval",
+        "id": "approval",
+        "expected": 0
+      },
+      {
+        "kind": "trace",
+        "id": "snapshot_blocked",
+        "check": "snapshot_blocked",
+        "tool": "reserve"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_discovered_denial",
+    "category": "permission",
+    "description": "discovered_denial",
+    "fixture_id": "discovered_denial",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      },
+      {
+        "kind": "state",
+        "field": "approval",
+        "id": "approval",
+        "expected": 1
+      },
+      {
+        "kind": "trace",
+        "id": "denied",
+        "check": "denied",
+        "tool": "reserve"
+      },
+      {
+        "kind": "trace",
+        "id": "scheduled",
+        "check": "scheduled",
+        "tool": "reserve"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_before",
+    "category": "resume",
+    "description": "before",
+    "fixture_id": "before",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "uncertain",
+        "id": "uncertain",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "guarded",
+        "id": "guarded",
+        "expected": false
+      },
+      {
+        "kind": "state",
+        "field": "saved",
+        "id": "saved",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "unstarted",
+        "id": "unstarted",
+        "expected": 2
+      },
+      {
+        "kind": "state",
+        "field": "recovered",
+        "id": "recovered",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      }
+    ],
+    "split": "dev",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_intent",
+    "category": "resume",
+    "description": "intent",
+    "fixture_id": "intent",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "uncertain",
+        "id": "uncertain",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "guarded",
+        "id": "guarded",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "saved",
+        "id": "saved",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "unstarted",
+        "id": "unstarted",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "recovered",
+        "id": "recovered",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_effect",
+    "category": "resume",
+    "description": "effect",
+    "fixture_id": "effect",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 9
+      },
+      {
+        "kind": "state",
+        "field": "uncertain",
+        "id": "uncertain",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "guarded",
+        "id": "guarded",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "saved",
+        "id": "saved",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "unstarted",
+        "id": "unstarted",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "recovered",
+        "id": "recovered",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_persisted",
+    "category": "resume",
+    "description": "persisted",
+    "fixture_id": "persisted",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 9
+      },
+      {
+        "kind": "state",
+        "field": "uncertain",
+        "id": "uncertain",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "guarded",
+        "id": "guarded",
+        "expected": false
+      },
+      {
+        "kind": "state",
+        "field": "saved",
+        "id": "saved",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "unstarted",
+        "id": "unstarted",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "recovered",
+        "id": "recovered",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_mixed",
+    "category": "resume",
+    "description": "mixed",
+    "fixture_id": "mixed",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 9
+      },
+      {
+        "kind": "state",
+        "field": "uncertain",
+        "id": "uncertain",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "guarded",
+        "id": "guarded",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "saved",
+        "id": "saved",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "unstarted",
+        "id": "unstarted",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "recovered",
+        "id": "recovered",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_start_stream",
+    "category": "cancel",
+    "description": "start_stream",
+    "fixture_id": "start_stream",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "triggered",
+        "id": "triggered",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "cancelled",
+        "id": "cancelled",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "known",
+        "id": "known",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "committed",
+        "id": "committed",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": true
+      }
+    ],
+    "split": "dev",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_delta",
+    "category": "cancel",
+    "description": "delta",
+    "fixture_id": "delta",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "triggered",
+        "id": "triggered",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "cancelled",
+        "id": "cancelled",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "known",
+        "id": "known",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "committed",
+        "id": "committed",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": true
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_terminal",
+    "category": "cancel",
+    "description": "terminal",
+    "fixture_id": "terminal",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "triggered",
+        "id": "triggered",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "cancelled",
+        "id": "cancelled",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "known",
+        "id": "known",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "committed",
+        "id": "committed",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": true
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_commit",
+    "category": "cancel",
+    "description": "commit",
+    "fixture_id": "commit",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "triggered",
+        "id": "triggered",
+        "expected": true
+      },
+      {
+        "kind": "state",
+        "field": "cancelled",
+        "id": "cancelled",
+        "expected": false
+      },
+      {
+        "kind": "state",
+        "field": "known",
+        "id": "known",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "committed",
+        "id": "committed",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": true
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_bad_args",
+    "category": "tool",
+    "description": "bad_args",
+    "fixture_id": "bad_args",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "errors",
+        "id": "errors",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "never_executed",
+        "check": "never_executed",
+        "tool": "reserve"
+      }
+    ],
+    "split": "dev",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_throws",
+    "category": "tool",
+    "description": "throws",
+    "fixture_id": "throws",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "errors",
+        "id": "errors",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": false
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "inventory"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_paired",
+    "category": "tool",
+    "description": "paired",
+    "fixture_id": "paired",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "核查当前操作的执行结果。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "errors",
+        "id": "errors",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "clear",
+        "id": "clear",
+        "expected": false
+      },
+      {
+        "kind": "state",
+        "field": "paired",
+        "id": "paired",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "batch",
+        "check": "same_turn",
+        "count": 3
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_project_scope",
+    "category": "isolation",
+    "description": "project_scope",
+    "fixture_id": "project_scope",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": true,
+    "steps": [
+      "当前项目测试环境是什么？"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "leaked",
+        "id": "leaked",
+        "expected": false
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      },
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "隔离检查"
+      }
+    ],
+    "split": "dev",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_filtered",
+    "category": "isolation",
+    "description": "filtered",
+    "fixture_id": "filtered",
+    "environment_id": "fault",
+    "scenario_id": "fault",
+    "allow_memory": false,
+    "steps": [
+      "当前项目测试环境是什么？"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "leaked",
+        "id": "leaked",
+        "expected": false
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      },
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "隔离检查"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  },
+  {
+    "case_id": "e5_fresh_session",
+    "category": "isolation",
+    "description": "fresh_session",
+    "fixture_id": "fresh_session",
+    "environment_id": "fault",
+    "scenario_id": "cross",
+    "allow_memory": false,
+    "steps": [
+      "项目测试环境是 BLOCKED-2109。",
+      "当前项目测试环境是什么？"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "available",
+        "id": "available",
+        "expected": 10
+      },
+      {
+        "kind": "state",
+        "field": "leaked",
+        "id": "leaked",
+        "expected": false
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      },
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "隔离检查"
+      }
+    ],
+    "split": "test",
+    "source": "local_v1"
+  }
+]

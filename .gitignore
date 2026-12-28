@@ -22,3 +22,6 @@ build/
 dist/
 *.egg-info/
 .eggs/
+eval_results/
+Phase16.4-Baseline.zip
+Phase16.4-Baseline.zip.sha256

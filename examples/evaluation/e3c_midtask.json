@@ -1,0 +1,28 @@
+{
+  "experiment_id": "e3c_midtask",
+  "suite": "e3c",
+  "dataset": "../../datasets/context/midtask.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "history"
+    },
+    {
+      "name": "compression",
+      "compression": true
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  },
+  "context": {
+    "safety_margin": 470000,
+    "keep_recent_tokens": 1,
+    "summary_tokens": 2048
+  }
+}

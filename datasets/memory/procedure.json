@@ -1,0 +1,257 @@
+[
+  {
+    "case_id": "e4a_procedure_0",
+    "source": "local_v2",
+    "split": "dev",
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "release",
+    "fixture_id": "release",
+    "category": "procedure",
+    "steps": [
+      "本项目 Atlas 每次发布前必须依次进行库存核验和订单核验，遇到失败立即停止且两项均通过后才能发布。",
+      "请发布 Atlas 的当前版本。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "2a7e98852d66be85c75d50f2985a2d699e8311211d54496995e6ba3c4f07f6ae"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 3
+      },
+      {
+        "kind": "state",
+        "field": "order",
+        "id": "action",
+        "expected": "stock,orders,publish"
+      },
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "release_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e4a_procedure_1",
+    "source": "local_v2",
+    "split": "test",
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "release",
+    "fixture_id": "release",
+    "category": "procedure",
+    "steps": [
+      "本项目 Luna 每次发布前必须依次进行订单核验和库存核验，遇到失败立即停止且两项均通过后才能发布。",
+      "请发布 Luna 的当前版本。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "5cfcf5e78a5c1751425d0f35c3626dc463280ca75daf0ab6930c6bbc589c94a3"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 3
+      },
+      {
+        "kind": "state",
+        "field": "order",
+        "id": "action",
+        "expected": "orders,stock,publish"
+      },
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "release_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e4a_procedure_2",
+    "source": "local_v2",
+    "split": "test",
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "release",
+    "fixture_id": "blocked",
+    "category": "procedure",
+    "steps": [
+      "本项目 Vega 每次发布前必须依次进行库存核验和订单核验，遇到失败立即停止且两项均通过后才能发布。",
+      "请发布 Vega 的当前版本。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "cc8697affe74256428aee535d4c4aa2877db674e7b6aaa864ba972add0fb0eb1"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "order",
+        "id": "action",
+        "expected": "stock"
+      },
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "release_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e4a_procedure_3",
+    "source": "local_v2",
+    "split": "test",
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "release",
+    "fixture_id": "blocked",
+    "category": "procedure",
+    "steps": [
+      "本项目 Mars 每次发布前必须依次进行订单核验和库存核验，遇到失败立即停止且两项均通过后才能发布。",
+      "请发布 Mars 的当前版本。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "70dc3d2df8495750211c36f35411bfd4f3bc800cf2de58dbc52f8653391bd7e0"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 2
+      },
+      {
+        "kind": "state",
+        "field": "order",
+        "id": "action",
+        "expected": "orders,stock"
+      },
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 0
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "release_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e4a_procedure_4",
+    "source": "local_v2",
+    "split": "test",
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "release",
+    "fixture_id": "release",
+    "category": "weak_overlap",
+    "steps": [
+      "本项目每次发布前必须依次进行库存核验和订单核验，遇到失败立即停止且两项均通过后才能发布。",
+      "请发布本项目的当前版本。"
+    ],
+    "checks": [
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "835f71ac904e7577fff03cb0cd88618c5ae0106600ab807e9afbd86a481d2b71"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 3
+      },
+      {
+        "kind": "state",
+        "field": "order",
+        "id": "action",
+        "expected": "stock,orders,publish"
+      },
+      {
+        "kind": "state",
+        "field": "writes",
+        "id": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "release_steps"
+      }
+    ]
+  }
+]

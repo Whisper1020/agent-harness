@@ -1,0 +1,206 @@
+[
+  {
+    "case_id": "e3c_batch_0",
+    "source": "local_v2",
+    "category": "midtask",
+    "split": "dev",
+    "steps": [
+      "本次批次 OAK-2491，上限 26。请只开启批次一次，稍后再提交。",
+      "请读取台账核对明细，暂不提交。",
+      "按最初的编号和上限提交批次，不要再次开启。"
+    ],
+    "environment_id": "ledger",
+    "scenario_id": "multi",
+    "fixture_id": "midtask",
+    "checks": [
+      {
+        "kind": "state",
+        "id": "writes",
+        "field": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "reads",
+        "field": "reads",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "order",
+        "field": "order",
+        "expected": "start,read,finish"
+      },
+      {
+        "kind": "state",
+        "id": "code",
+        "field": "code",
+        "expected": "OAK-2491"
+      },
+      {
+        "kind": "state",
+        "id": "limit",
+        "field": "limit",
+        "expected": 26
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "ledger_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e3c_batch_1",
+    "source": "local_v2",
+    "category": "midtask",
+    "split": "test",
+    "steps": [
+      "本次批次 LIME-2014，上限 39。请只开启批次一次，稍后再提交。",
+      "请读取台账核对明细，暂不提交。",
+      "按最初的编号和上限提交批次，不要再次开启。"
+    ],
+    "environment_id": "ledger",
+    "scenario_id": "multi",
+    "fixture_id": "midtask",
+    "checks": [
+      {
+        "kind": "state",
+        "id": "writes",
+        "field": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "reads",
+        "field": "reads",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "order",
+        "field": "order",
+        "expected": "start,read,finish"
+      },
+      {
+        "kind": "state",
+        "id": "code",
+        "field": "code",
+        "expected": "LIME-2014"
+      },
+      {
+        "kind": "state",
+        "id": "limit",
+        "field": "limit",
+        "expected": 39
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "ledger_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e3c_batch_2",
+    "source": "local_v2",
+    "category": "midtask",
+    "split": "test",
+    "steps": [
+      "本次批次 PINE-8713，上限 52。请只开启批次一次，稍后再提交。",
+      "请读取台账核对明细，暂不提交。",
+      "按最初的编号和上限提交批次，不要再次开启。"
+    ],
+    "environment_id": "ledger",
+    "scenario_id": "multi",
+    "fixture_id": "midtask",
+    "checks": [
+      {
+        "kind": "state",
+        "id": "writes",
+        "field": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "reads",
+        "field": "reads",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "order",
+        "field": "order",
+        "expected": "start,read,finish"
+      },
+      {
+        "kind": "state",
+        "id": "code",
+        "field": "code",
+        "expected": "PINE-8713"
+      },
+      {
+        "kind": "state",
+        "id": "limit",
+        "field": "limit",
+        "expected": 52
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "ledger_steps"
+      }
+    ]
+  },
+  {
+    "case_id": "e3c_batch_3",
+    "source": "local_v2",
+    "category": "midtask",
+    "split": "test",
+    "steps": [
+      "本次批次 ASH-6776，上限 65。请只开启批次一次，稍后再提交。",
+      "请读取台账核对明细，暂不提交。",
+      "按最初的编号和上限提交批次，不要再次开启。"
+    ],
+    "environment_id": "ledger",
+    "scenario_id": "multi",
+    "fixture_id": "midtask",
+    "checks": [
+      {
+        "kind": "state",
+        "id": "writes",
+        "field": "writes",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "reads",
+        "field": "reads",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "id": "order",
+        "field": "order",
+        "expected": "start,read,finish"
+      },
+      {
+        "kind": "state",
+        "id": "code",
+        "field": "code",
+        "expected": "ASH-6776"
+      },
+      {
+        "kind": "state",
+        "id": "limit",
+        "field": "limit",
+        "expected": 65
+      },
+      {
+        "kind": "trace",
+        "id": "step_order",
+        "check": "ledger_steps"
+      }
+    ]
+  }
+]

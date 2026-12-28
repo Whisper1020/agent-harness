@@ -4,7 +4,7 @@
 
 `Python 3.12`　`asyncio`　`Chat Completions`　`Responses`　`Anthropic Messages`　`MCP`　`SQLite`
 
-[运行实录](#运行实录) · [快速开始](#快速开始) · [核心能力](#核心能力) · [运行架构](#运行架构) · [性能实测](#性能实测) · [开发文档](#开发文档)
+[运行实录](#运行实录) · [快速开始](#快速开始) · [核心能力](#核心能力) · [运行架构](#运行架构) · [性能实测](#性能实测) · [Agent 评测](#agent-评测) · [开发文档](#开发文档)
 
 ## 运行实录
 
@@ -136,6 +136,27 @@ active_tools = registry.select(["multiply"])
 | [按需工具发现](docs/benchmarks.md#工具发现) | 2,301 → 717 输入 token | 20 个工具，同一任务各跑一次。多一次模型请求，耗时由 3.037 增至 8.310 秒 |
 
 [测量方法与复测命令](docs/benchmarks.md) · [工具检索评估](docs/tool-discovery.md) · [记忆质量评估](examples/memory_demo/README.md)
+
+## Agent 评测
+
+独立的 [evals 框架](docs/evaluation.md)使用冻结任务、隔离环境和可恢复的尝试记录。Phase 16 正式执行 444 次 GPT-6.2 Sol / Responses 试验，432 次有效，另有 45 次确定性试验。下表按有效样本计分，Token 变化按同题同次、用量完整的配对计算。
+
+| 实验 | 结果与限制 |
+| --- | --- |
+| BFCL V4 指定多轮子集 | 30 道题，官方 33/89（37.1%），严格 28/89（31.5%） |
+| 工具发现，100 个工具 | 43 对总 Token 减少 64.75%，严格通过 15/44 → 9/44，平均多 4.64 秒 |
+| 上下文压缩 | 30 对计入摘要后总 Token 减少 52.31%，平均多 43.82 秒 |
+| 跨会话记忆 | 空库关闭 → 自动提取，完整任务通过 3/30 → 13/30（10.0% → 43.3%） |
+| 确定性可靠性 | 15 个场景各重复三次，45/45 通过 |
+
+[正式结果与统计口径](docs/phase16.4.md) · [评测集与 BFCL 依赖](docs/evaluation-suites.md) · [Dev 对照与 Minimal Loop](docs/phase16.3.1.md) · [运行、恢复与复算](docs/evaluation-live.md)
+
+安装后可运行以下离线示例，无需密钥或 BFCL。10 个本地任务包含刻意设置的失败样例，输出目录的 `report.md` 提供轨迹入口。模型响应和用量均为模拟数据。
+
+```powershell
+python -X utf8 -m evals validate --config examples/eval_demo.json
+python -X utf8 -m evals run --config examples/eval_demo.json --mock
+```
 
 ## 开发文档
 

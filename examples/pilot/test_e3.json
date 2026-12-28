@@ -1,0 +1,32 @@
+{
+  "experiment_id": "e3_context",
+  "suite": "e3",
+  "dataset": "../../datasets/context/cases.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "history"
+    },
+    {
+      "name": "compression",
+      "compression": true
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  },
+  "context": {
+    "safety_margin": 460000,
+    "keep_recent_tokens": 800,
+    "summary_tokens": 2048
+  },
+  "mode": "live",
+  "split": "test",
+  "order": "balanced",
+  "repetitions": 3
+}

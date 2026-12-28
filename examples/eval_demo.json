@@ -1,0 +1,33 @@
+{
+  "experiment_id": "demo",
+  "dataset": "../datasets/development/inventory.jsonl",
+  "models_file": "providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "baseline"
+    },
+    {
+      "name": "full",
+      "exposure": "deferred",
+      "compression": true,
+      "read_memory": true,
+      "extract_memory": true,
+      "auto_add": true
+    }
+  ],
+  "repetitions": 2,
+  "seed": 161,
+  "window": 4000,
+  "context": {
+    "safety_margin": 1500,
+    "keep_recent_tokens": 1,
+    "summary_tokens": 160
+  },
+  "budget": {
+    "max_turns": 10,
+    "max_requests": 15,
+    "max_tokens": 24000,
+    "seconds": 20
+  }
+}

@@ -4,6 +4,38 @@
 
 agent-harness 面向多种 Agent 应用，参考 Pi、Claude Code、Codex 和 Nanobot 的设计思想。已实现统一消息协议、模型交互层、工具执行系统、Agent Runtime 和实例级事件与交互控制。默认测试均可离线完成。
 
+## 离线评测（Phase 16.1）
+
+独立包 [src/evals](../src/evals/) 作为 SDK 使用者，核心包不导入评测模块。prepare 展开任务、策略与重复编号。每个 Trial 独占临时工作区、Session 与可选项目记忆，场景驱动器只收到用户步骤和运行依赖。模拟模型在 ModelClient 的流式接口返回事件，主循环、审批、工具发现、上下文管理、持久化与记忆调度仍走已有实现。
+
+Collector 区分正式工具请求、调度、处理器进入与工具结果。它按请求汇总用量，并用 Runtime 与记忆统计复核。评分器在场景结束后才组合答案、状态、轨迹和参考信息。跨试验统计依赖结构化结果，离线重建不启动 Agent。详见[评测架构与使用](evaluation.md)。
+
+### 评测集适配（Phase 16.2–16.2.1）
+
+[suites.py](../src/evals/suites.py) 绑定冻结数据和注册环境。公开题目在 bfcl、catalog 和 public 中按固定上游 ID 解析，原始交互与正式业务工具只提供给场景，标准调用只提供给评分器与独立审计。用户轮映射为同一 Session 的多个 Run。官方 checker 在独立环境回放，评分时使用完整原始调用批次。工具发现和上下文实验保持相同源题与分组。
+
+[evidence.py](../src/evals/evidence.py) 用独立实例复核真正进入处理器的调用、原始输出和逐轮状态指纹。官方业务投影、严格任务结果和缺分覆盖率独立计算。发现诊断只用同一 Run 的下一次主请求确认激活。工具目录由两组共享的 Trial 种子打乱，参考位置仅供离线核查。
+
+[controlled.py](../src/evals/controlled.py) 提供中途压缩和跨会话流程两个本地环境。前者按不同 Run 检查开启、读取、提交，后者检查切换会话和各次工具调用的先后关系。模拟模型只从当前可见输入选动作。Collector 记录嵌套阶段耗时，TrialResult 保留原总耗时，旧报告可以独立重建。
+
+project 和 fault 分别提供项目生命周期和故障注入。受控事件发生在工具审批、持久化、流终态等明确节点。观测、故障触发和最终判定分开。freeze 和 audit 核对参考、目录、划分、输入及策略指纹。详见[评测集设计](evaluation-suites.md)。
+
+### 同条件对照和恢复（Phase 16.3.1）
+
+[可靠执行入口](../src/evals/reliable.py) 按计划依次调用 runner.execute，每次重新建立环境。进程锁保护单目录，Attempt 日志与原子提交记录独立，离线投影从每项首个有效结果或最后一个无效结果重建。CLI 真实模式默认启用，旧单次模式保留给历史脚本和离线测试。认证、模型与 Test 边界通过统一入口检查。
+
+[Minimal Loop](../src/evals/minimal.py) 替代实验驱动中的决策循环，保留同一 OpenAI SDK 传输、工具实现、记录结构和评分器。直接输入用户步骤与可用工具，不接触参考轨迹。Basic 和增强组继续使用原 Runtime。详见[实施报告](phase16.3.1.md)。
+
+### 冻结 Test（Phase 16.4）
+
+[benchmark.py](../src/evals/benchmark.py) 在创建客户端前重建并比对全计划，再对唯一的组目录加锁。正式实验继续复用可靠执行器。每次尝试的独立日志、原子提交和最终轨迹可以离线核对。跨组配对按题号与重复编号，E5 故障注入独立计分。见[基线结果](phase16.4.md)。
+
+### 真实模型评测（Phase 16.3）
+
+[LiveClient](../src/evals/live.py) 继承 ModelClient，转发原有请求与 HTTP 计数回调，记录每个响应的允许字段。模型与凭据边界限定为 Sol 和官方 Responses。Agent、工具环境、用户轮驱动、压缩和记忆调度直接复用 SDK。业务评分与缺参空轮诊断分开。真实与模拟的运行记录不能混合重建。
+
+[analysis](../src/evals/analysis.py) 从落盘轨迹核对分阶段计量，并按任务和重复序号生成配对差值。[正式计划生成器](../src/evals/formal.py) 只读 Test 输入和配置并生成指纹，不发起模型请求。首轮和网络复测保留独立目录，见[使用说明](evaluation-live.md)。
+
 ## 长期记忆（Phase 14.1–14.4）
 
 可信应用通过 MemoryManager 显式提交 MemoryCandidate。管理器按 profile 和工作区绑定访问范围，校验来源和内容，在 SQLite 事务内检查重复、冲突及版本，提交后交付不可变 MemoryRecord。SQLite 是唯一权威数据源。关键词检索在授权范围内排序，Markdown 是单向导出视图。

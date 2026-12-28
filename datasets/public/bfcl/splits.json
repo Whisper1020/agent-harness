@@ -1,0 +1,242 @@
+[
+  {
+    "task": "multi_turn_base_83",
+    "split": "dev",
+    "initial": "96573f708d12f1be11155159783695fdc48734b28269d5b2302a1e26878ade10",
+    "reference": "e3dd7e44d6e469736188d618a9894b381f2c9494d4fca45d9fe3af5595aaf95d"
+  },
+  {
+    "task": "multi_turn_base_127",
+    "split": "dev",
+    "initial": "8783108b9dc180fb917f77aab4ca294327b51eadee617b8f972a6b5bd80d5afc",
+    "reference": "66502166fdb7f362bab93d5b15264b3374f80cea17d8a1e8eb821392c42c09c0"
+  },
+  {
+    "task": "multi_turn_base_61",
+    "split": "dev",
+    "initial": "3af9b6b62594011f2a76d01c3d56d3bf464f72448a86e976355ea112534fe798",
+    "reference": "8c049371aadbc0d6e601965b0f5e716bf7955e6f5ad4945cf90166c8889f8a4f"
+  },
+  {
+    "task": "multi_turn_base_116",
+    "split": "dev",
+    "initial": "c3ff068bb6715c87a9dee20d5150fb983e40ae940b516c84b53c99a76de88996",
+    "reference": "aa6e750165579b9dae7c33f052a877e3512251bdece5a55ff8a8f7f0948f001c"
+  },
+  {
+    "task": "multi_turn_base_67",
+    "split": "dev",
+    "initial": "b934f1bf9811c1adcf809cde31b92a382f46e9b924c5e27425e0695b9f1cc306",
+    "reference": "ebd07d8a81f89559327d463f73cfc1e918d0c97ab30bc5f03b2148fc5c89cfee"
+  },
+  {
+    "task": "multi_turn_base_60",
+    "split": "test",
+    "initial": "ffa58acb0b837053a245c55514e13dc5391eadd63bdd16ea61716498daa8a988",
+    "reference": "33d4586d358dc56e91ffe2e5b4c98ce6800d702b18df3ffdeb3757b552fbb877"
+  },
+  {
+    "task": "multi_turn_base_99",
+    "split": "test",
+    "initial": "4534549d459f2ccfb9a3f4965f8f41f81fb6bba7ff2b0a914f2b41bbab5b44d1",
+    "reference": "574c933ed3bc742d3ceb574e2f1fc50f1bc31f36d844b09574941c5b4018d6ce"
+  },
+  {
+    "task": "multi_turn_base_86",
+    "split": "test",
+    "initial": "ccfb8878068c247a7389c5649c9f92ca73f07f2dbe05091b1e94d7b565d108e7",
+    "reference": "732add448dbe1c13cdaf9ba26e06678d74c56c073ef5a2ee306b24eb3d2caf26"
+  },
+  {
+    "task": "multi_turn_base_84",
+    "split": "test",
+    "initial": "1f4fd808e546cff822b58f15f35b15a09a8eb1fedf00485100cc9e077efdb162",
+    "reference": "d7339cb2c36cc8f361a0ee0246a44b963f1cf6f93fd4d97360ad02b17cc2ad4c"
+  },
+  {
+    "task": "multi_turn_base_141",
+    "split": "test",
+    "initial": "4749f660a09eae33750bbc2befc1261201bdbfc3c5d9457ad2891992192658b1",
+    "reference": "fcaf82b42694875512bb3c21cb9de081c20ae92931b644d24c168f0e6c335769"
+  },
+  {
+    "task": "multi_turn_base_79",
+    "split": "test",
+    "initial": "607888329c4305191398259ce8db186a1859c28b204bb8ea24fc1d94378ca8e4",
+    "reference": "a6e42b31fffa1a3e5ff1e2d3958492e7723a8deb1d0e249f7256435daac01f7b"
+  },
+  {
+    "task": "multi_turn_base_73",
+    "split": "test",
+    "initial": "1db6ff1dc9c504a9db3572f8603e9a28c2f74f10ee561684ee32df0861e14346",
+    "reference": "abcc6f97bd8c503b31c9f6d6797c9cc16210f72f4eca4c0dab89504c5973e0ab"
+  },
+  {
+    "task": "multi_turn_base_115",
+    "split": "test",
+    "initial": "5ab0d643e6b2e6eba045134ab9e1dae565900506a477eea15314c756438a5a4a",
+    "reference": "56c0a761f28fc22e1b75cc49a7bec4849bdea5b42ba178b2253a14d6a995ef43"
+  },
+  {
+    "task": "multi_turn_base_96",
+    "split": "test",
+    "initial": "c180c8a8b290a6776bd73a6da86d763d359fded4d6919320a20adc361813a373",
+    "reference": "380368883fa3361b7467e7075a79bd1ad1a60e4866d10ee2baf463bfa0cbc874"
+  },
+  {
+    "task": "multi_turn_base_102",
+    "split": "test",
+    "initial": "dbcd42602a7f95e944cbd1111056a85540670999dcaee40cb09dfb3dd62a50db",
+    "reference": "dae030f5495add045e326d472662375dc0d55fd7e1856186e824b12b3cceb4b5"
+  },
+  {
+    "task": "multi_turn_base_149",
+    "split": "test",
+    "initial": "9a3d082963b64de6c10c07171fef2d34fc943fa010d934b5fc8ccd9e0b63711d",
+    "reference": "afcd2a99e35305612860f2cda54c936208a56c83776a0f5bbd7a556a93bf8fe0"
+  },
+  {
+    "task": "multi_turn_base_123",
+    "split": "test",
+    "initial": "261a96dd31cffe56678344f4911f96d926e44e6b04c84e9172d1b42380ac56fa",
+    "reference": "8d90b19ab86586ff8430816a53e4c98660a8679a54cfb927297d5685fa33876b"
+  },
+  {
+    "task": "multi_turn_base_106",
+    "split": "test",
+    "initial": "9f009f18192f4eef575dc4e6a890e7641e9b9091da6a22dd8d1877cce3d04d79",
+    "reference": "bdcda861c26f0f6ecf412563ec3a2a78b7d14db3c5c4ec26e319063faf57f02d"
+  },
+  {
+    "task": "multi_turn_base_90",
+    "split": "test",
+    "initial": "efce799a303642a552df1d87a1a88a43dc0e2874c98b0325658b706d33a70171",
+    "reference": "60fef64645c338ae935f727a34c6fb2888ffed2ad0f6760f62caa97e1502b400"
+  },
+  {
+    "task": "multi_turn_base_126",
+    "split": "test",
+    "initial": "f1197157fd40347bedb387537584438d2825df9dbb84aa60b0bf249a0b6236f6",
+    "reference": "7d8eece5364104efa3515306e7264856d167ffce3bf5b2c7d0dca03c77f4e017"
+  },
+  {
+    "task": "multi_turn_miss_param_110",
+    "split": "dev",
+    "initial": "88ee36ca8c35e344f82aabf4b7e65c9337e7930a62fbf7cf534e4d35f1c57815",
+    "reference": "8f98348b953dca76863f540531fd98bce4ba7db03a7302d75ef1d2d304273c63"
+  },
+  {
+    "task": "multi_turn_miss_param_56",
+    "split": "test",
+    "initial": "278172aa5b0ef0da8e18d86ff7a4ad669008d139b5a07169d03e7ea9ec881235",
+    "reference": "868029f22d01045573b5af1c7790f0c1cae5e611c6767cd83e5fe5d34d0fb929"
+  },
+  {
+    "task": "multi_turn_miss_param_64",
+    "split": "test",
+    "initial": "26ffc5cac364056d68ef883e8488256e6a74b117d2d1e4f5b97f9c1fde4e6550",
+    "reference": "4c32abb87a804db4daa756251bb1ee07406e8c1f0ff610a30b1eac1d0a3bff94"
+  },
+  {
+    "task": "multi_turn_miss_param_55",
+    "split": "test",
+    "initial": "91bd46cf3fad056a8fd04c76f17889c0bd7e847248c4a81f8fbe3117ac090ebc",
+    "reference": "a900d45ebce3f1c2f22ed7fec4a54a77a701fc237e308add318e417abb2198aa"
+  },
+  {
+    "task": "multi_turn_miss_param_139",
+    "split": "test",
+    "initial": "ec386e70993582687e0d93de5b740354900fb677e535fb08f035c9681f66ce64",
+    "reference": "2000bca2ac61efb3984e04fdf05469f4e4d3a0efc52e87376b2c54186ae040fe"
+  },
+  {
+    "task": "multi_turn_long_context_82",
+    "split": "dev",
+    "initial": "75c66d51ae7849d63fa4c61ebc3cc75b8cd0950a06113425d6532f3f864840af",
+    "reference": "6e70bef27d497e33f94bf0278e6bb89d6e79be1d48987f1a85275f5a0c5cd770"
+  },
+  {
+    "task": "multi_turn_long_context_58",
+    "split": "dev",
+    "initial": "98e955769a59676dc92bfeec25f89fa73ab08da250d78af75e478337d4a569be",
+    "reference": "798ea3f0553ff4ab023482e1223f99089c8569ca4def62bc458f7aa242fc012a"
+  },
+  {
+    "task": "multi_turn_long_context_97",
+    "split": "dev",
+    "initial": "55131299501dd1c8493a8f9cccda950232be9b81f4d213873b21e8339ec08a85",
+    "reference": "c572363084afb7a63e2de07a4a402ea1812b341cd9b3552be50799773ab20b86"
+  },
+  {
+    "task": "multi_turn_long_context_122",
+    "split": "dev",
+    "initial": "c2eba7fd523217e688730d440183126da29037e560f53e1fc60d59a7420b3943",
+    "reference": "61abf4a50a138c356d9a8de375bb7b3765a0ca14260e0079efb919dfdc9abd09"
+  },
+  {
+    "task": "multi_turn_long_context_137",
+    "split": "test",
+    "initial": "789b1901c68345ee901daf70a78013aa6bb15820f3ae47a7fa67d162215545c3",
+    "reference": "3112179d028fc0c8d19340fdd03ff89b8ace4795e5b65adf65121cadd7d4dfa4"
+  },
+  {
+    "task": "multi_turn_long_context_117",
+    "split": "test",
+    "initial": "29f3cea4d34f8b27aad2bd261fa08c15efd988644708f703adde59cc92185d4b",
+    "reference": "128128eb6cefedbf8295247ffb4ed16e9000a641a76d4a02cad2140717c00e24"
+  },
+  {
+    "task": "multi_turn_long_context_75",
+    "split": "test",
+    "initial": "8d1c3924d88dfa5b6d6dd8e05033f39ddcfe4f60221f5b391f0653c51ccab32a",
+    "reference": "daf60b44ac76f3a5e7a3e8212f5d25b9d4ade39176f07ab806f003bc5c3f16f2"
+  },
+  {
+    "task": "multi_turn_long_context_143",
+    "split": "test",
+    "initial": "5932c19c6d2dfeb668a6f5258a44751aa6410fb33234453c338812e4f8525cd1",
+    "reference": "3de1d57e8a33815e8107d49e5cdc3e95ecfcac54993a3ce0685ce88f90860a94"
+  },
+  {
+    "task": "multi_turn_long_context_130",
+    "split": "test",
+    "initial": "25e622cc8529fd821ee91ac86424c3abb07e18b447399b5e048a6f9e8ceb9f08",
+    "reference": "40167fe2d7aef534f41dd3bd6b95f8fe030d16536b7a2367c03ad62607b162b6"
+  },
+  {
+    "task": "multi_turn_long_context_94",
+    "split": "test",
+    "initial": "15da22366cd466f2da1882684c39b765232f3db27d9c20689c6ce5254e5a1bf8",
+    "reference": "782b94d8d2ff606c7e58a710769168f718f77d748572277b84df6d8e39b13253"
+  },
+  {
+    "task": "multi_turn_long_context_113",
+    "split": "test",
+    "initial": "1689b4557187bed6f1f403eb556e688834e260bc50735fab3e5fb660404fafc2",
+    "reference": "2149418d61d491e7fbe838f940e2cb78e1ff162041bcee5b961a2f547b716f65"
+  },
+  {
+    "task": "multi_turn_long_context_72",
+    "split": "test",
+    "initial": "94ca718c40265da5a691e7c74cc05df11c9d4aead706559fc3fc635126077949",
+    "reference": "a2d01d8952d1a0a8f45a91f9d9b604ff5a5f5ff00f5af49095568c9c0744cdf5"
+  },
+  {
+    "task": "multi_turn_long_context_125",
+    "split": "test",
+    "initial": "39675afc3fd78728dabd097d099ef85c82b764dcdf06f0f71f4d881e9861ac16",
+    "reference": "8eb028f2c738d440545731d739b2aa7e94a6f2907e616d359a4f8e79fcebe685"
+  },
+  {
+    "task": "multi_turn_long_context_128",
+    "split": "test",
+    "initial": "983e8b8c00b9bb025f391b437a8a91089c6cd1ef8ce3df514b279024012f5373",
+    "reference": "73e7465bd149fafc82502568efdd82be13ca65c52dfbe09e0a09538a82fb31e1"
+  },
+  {
+    "task": "multi_turn_long_context_68",
+    "split": "test",
+    "initial": "aa226060fab85b9188f7b1af074dd67921e5ec12913b14548091bb0531f48ef4",
+    "reference": "c3f6dcbf45a493a614bc1482ec59df44bbd291c9be273d7592e3b5f762fdc2b5"
+  }
+]

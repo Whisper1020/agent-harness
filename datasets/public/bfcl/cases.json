@@ -1,0 +1,922 @@
+[
+  {
+    "case_id": "e1_multi_turn_base_83",
+    "category": "multi_turn_base",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_83",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_83",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_127",
+    "category": "multi_turn_base",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_127",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_127",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_61",
+    "category": "multi_turn_base",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_61",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_61",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_116",
+    "category": "multi_turn_base",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_116",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_116",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_67",
+    "category": "multi_turn_base",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_67",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_67",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_60",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_60",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_60",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_99",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_99",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_99",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_86",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_86",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_86",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_84",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_84",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_84",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_141",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_141",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_141",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_79",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_79",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_79",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_73",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_73",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_73",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_115",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_115",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_115",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_96",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_96",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_96",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_102",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_102",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_102",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_149",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_149",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_149",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_123",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_123",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_123",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_106",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_106",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_106",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_90",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_90",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_90",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_base_126",
+    "category": "multi_turn_base",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_base_126",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_base_126",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_miss_param_110",
+    "category": "multi_turn_miss_param",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_miss_param_110",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_miss_param_110",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_miss_param_56",
+    "category": "multi_turn_miss_param",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_miss_param_56",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_miss_param_56",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_miss_param_64",
+    "category": "multi_turn_miss_param",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_miss_param_64",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_miss_param_64",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_miss_param_55",
+    "category": "multi_turn_miss_param",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_miss_param_55",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_miss_param_55",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_miss_param_139",
+    "category": "multi_turn_miss_param",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_miss_param_139",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_miss_param_139",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_82",
+    "category": "multi_turn_long_context",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_82",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_82",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_58",
+    "category": "multi_turn_long_context",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_58",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_58",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_97",
+    "category": "multi_turn_long_context",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_97",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_97",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_122",
+    "category": "multi_turn_long_context",
+    "split": "dev",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_122",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_122",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_137",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_137",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_137",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_117",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_117",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_117",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_75",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_75",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_75",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_143",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_143",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_143",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_130",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_130",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_130",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_94",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_94",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_94",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_113",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_113",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_113",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_72",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_72",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_72",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_125",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_125",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_125",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_128",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_128",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_128",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  },
+  {
+    "case_id": "e1_multi_turn_long_context_68",
+    "category": "multi_turn_long_context",
+    "split": "test",
+    "source": "BFCL_v4",
+    "description": "bfcl / multi_turn_long_context_68",
+    "environment_id": "bfcl",
+    "fixture_id": "public",
+    "scenario_id": "bfcl",
+    "benchmark": {
+      "name": "BFCL",
+      "version": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "original_id": "multi_turn_long_context_68",
+      "mode": "official"
+    },
+    "checks": [
+      {
+        "kind": "external",
+        "evaluator_id": "bfcl",
+        "id": "business"
+      }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "experiment_id": "e3a_natural",
+  "suite": "e3a",
+  "dataset": "../../datasets/context/natural.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "history"
+    },
+    {
+      "name": "compression",
+      "compression": true
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  }
+}

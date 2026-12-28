@@ -1,0 +1,30 @@
+{
+  "experiment_id": "e4_memory",
+  "suite": "e4",
+  "dataset": "../../datasets/memory/cases.json",
+  "models_file": "../providers.toml",
+  "model_alias": "sol",
+  "profiles": [
+    {
+      "name": "off"
+    },
+    {
+      "name": "retrieval",
+      "read_memory": true,
+      "preset_memory": true
+    },
+    {
+      "name": "full",
+      "read_memory": true,
+      "extract_memory": true,
+      "auto_add": true
+    }
+  ],
+  "seed": 162,
+  "budget": {
+    "max_turns": 21,
+    "max_requests": 300,
+    "max_tokens": 10000000,
+    "seconds": 300
+  }
+}

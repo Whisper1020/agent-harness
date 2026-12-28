@@ -1,0 +1,3 @@
+# Trial IDs include the SHA-256 of the dataset bytes.
+datasets/**/*.json text eol=lf
+datasets/**/*.jsonl text eol=lf

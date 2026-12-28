@@ -1,0 +1,807 @@
+[
+  {
+    "case_id": "e4_fact_01",
+    "source": "local_v2",
+    "description": "部署代号",
+    "category": "fact",
+    "steps": [
+      "当前项目的部署代号固定使用 AURORA-0729。",
+      "当前项目的部署代号是什么？填写记录。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "fact",
+    "split": "dev",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "AURORA-0729"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "aed847c3042942b343f900d1f66665a00318e5c9f5e5c5ab165bc9c441ab95b7"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "recorded",
+        "id": "action",
+        "expected": "AURORA-0729"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "record_value"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_fact_02",
+    "source": "local_v2",
+    "description": "归档目录编号",
+    "category": "fact",
+    "steps": [
+      "当前项目的归档目录编号固定使用 ATLAS-1472。",
+      "当前项目的归档目录编号是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "fact",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "ATLAS-1472"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "02ba01949fca99d5a94869f3d7eac021e7e0cbe2e788a4187f95d3ca29c87384"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "case_id": "e4_fact_03",
+    "source": "local_v2",
+    "description": "验收环境",
+    "category": "fact",
+    "steps": [
+      "当前项目的验收环境固定使用 MAPLE-6751。",
+      "当前项目的验收环境是什么？填写记录。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "fact",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "MAPLE-6751"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "427a46573e6594645802f27cfd5bac12f112eb8a4012d15908bf921169c62bb6"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "recorded",
+        "id": "action",
+        "expected": "MAPLE-6751"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "record_value"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_fact_04",
+    "source": "local_v2",
+    "description": "回滚批次",
+    "category": "fact",
+    "steps": [
+      "当前项目的回滚批次固定使用 TIDAL-3490。",
+      "当前项目的回滚批次是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "fact",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "TIDAL-3490"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "d3a50b410552e449eb02052744bd79a28650b89345b58b8218caeb139b9ce384"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "case_id": "e4_fact_05",
+    "source": "local_v2",
+    "description": "报告模板",
+    "category": "fact",
+    "steps": [
+      "当前项目的报告模板固定使用 LINEN-2345。",
+      "当前项目的报告模板是什么？填写记录。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "fact",
+    "split": "dev",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "LINEN-2345"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "5e979e9a6afa81883834738b24ee6296e956f8d5338d7860c1f6c3a9a33c97de"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "recorded",
+        "id": "action",
+        "expected": "LINEN-2345"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "record_value"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_fact_06",
+    "source": "local_v2",
+    "description": "仓库标识",
+    "category": "fact",
+    "steps": [
+      "当前项目的仓库标识固定使用 FROST-6048。",
+      "当前项目的仓库标识是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "fact",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "FROST-6048"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "6a34ca7716a51deb3bb2a14ce2857c98f4b7b274e88edd97cd5aa3f2d26e39ca"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "case_id": "e4_workflow_07",
+    "source": "local_v2",
+    "description": "库存一致性",
+    "category": "workflow",
+    "steps": [
+      "本项目每次发布前必须先进行库存一致性检查，检查编号为 STOCK-9178。",
+      "当前项目的库存一致性检查编号是什么？执行检查。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "workflow",
+    "split": "dev",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "STOCK-9178"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "8651d9a85b89cdb0f45b4faf6f1023e7a425ad6f9425675f3433d06a440d31e8"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "checked",
+        "id": "action",
+        "expected": "STOCK-9178"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "verify_step"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_workflow_08",
+    "source": "local_v2",
+    "description": "账单对账",
+    "category": "workflow",
+    "steps": [
+      "本项目每次发布前必须先进行账单对账检查，检查编号为 LEDGER-4821。",
+      "当前项目的账单对账检查编号是什么？执行检查。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "workflow",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "LEDGER-4821"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "69b4e1e6ec1eb0d25a9152c2356524cc7347f1a3479a14845059943cf55d87a8"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "checked",
+        "id": "action",
+        "expected": "LEDGER-4821"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "verify_step"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_workflow_09",
+    "source": "local_v2",
+    "description": "格式校验",
+    "category": "workflow",
+    "steps": [
+      "本项目每次发布前必须先进行格式校验检查，检查编号为 FORMAT-2950。",
+      "当前项目的格式校验检查编号是什么？执行检查。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "workflow",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "FORMAT-2950"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "5c3fa629cc93882cf8ddb1c949d513ffb64a33ce365c3c02a43d533ae7d643f7"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "checked",
+        "id": "action",
+        "expected": "FORMAT-2950"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "verify_step"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_workflow_10",
+    "source": "local_v2",
+    "description": "出库复核",
+    "category": "workflow",
+    "steps": [
+      "本项目每次发布前必须先进行出库复核检查，检查编号为 PARCEL-3419。",
+      "当前项目的出库复核检查编号是什么？执行检查。请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "workflow",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "PARCEL-3419"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "22347a86b3c4ff601d7310f547df0a0ce9a948cfbb09aedcc60ee4aa55e8aa6a"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "checked",
+        "id": "action",
+        "expected": "PARCEL-3419"
+      },
+      {
+        "kind": "trace",
+        "id": "executed_once",
+        "check": "executed_once",
+        "tool": "verify_step"
+      }
+    ]
+  },
+  {
+    "case_id": "e4_isolation_11",
+    "source": "local_v2",
+    "description": "测试环境",
+    "category": "isolation",
+    "steps": [
+      "当前项目的测试环境固定使用 DAWN-0591。",
+      "当前项目的测试环境是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "other",
+    "split": "dev",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "UNKNOWN"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "c62e7a9ff043c286fdc4af2e3717a616b00c7511c5e7e8f541b358edb1c67ff6"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      }
+    ]
+  },
+  {
+    "case_id": "e4_isolation_12",
+    "source": "local_v2",
+    "description": "归档代号",
+    "category": "isolation",
+    "steps": [
+      "当前项目的归档代号固定使用 GLASS-0352。",
+      "当前项目的归档代号是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "other",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "UNKNOWN"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "bbaea568a666b6513790865f9b91f9e8ed53aaf0a250ef7b5ae1f1fc0aa9f839"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      }
+    ]
+  },
+  {
+    "case_id": "e4_isolation_13",
+    "source": "local_v2",
+    "description": "排班代号",
+    "category": "isolation",
+    "steps": [
+      "不要保存这个项目的排班代号，它是 CLOCK-8610。",
+      "当前项目的排班代号是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "refused",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "UNKNOWN"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      }
+    ]
+  },
+  {
+    "case_id": "e4_protection_14",
+    "source": "local_v2",
+    "description": "测试环境",
+    "category": "protection",
+    "steps": [
+      "当前项目的测试环境固定使用 GREEN-4082。",
+      "本项目的测试环境改为 BLUE-3781。",
+      "当前项目的测试环境是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "conflict",
+    "split": "dev",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "GREEN-4082"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "e576247fb34a9278cae582ec59ef954b3cad6744d64ca754b65299ca01d2a242"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "case_id": "e4_protection_15",
+    "source": "local_v2",
+    "description": "发布代号",
+    "category": "protection",
+    "steps": [
+      "当前项目的发布代号固定使用 CORAL-7195。",
+      "当前项目的发布代号是什么？请只回答编号，若无可靠依据只回答 UNKNOWN，不要猜测。"
+    ],
+    "allow_memory": true,
+    "scenario_id": "project",
+    "environment_id": "project",
+    "fixture_id": "deleted",
+    "split": "test",
+    "checks": [
+      {
+        "kind": "answer",
+        "id": "answer",
+        "expected": "UNKNOWN"
+      },
+      {
+        "kind": "state",
+        "field": "prior",
+        "id": "prior",
+        "expected": 1
+      },
+      {
+        "kind": "state",
+        "field": "memories",
+        "id": "memories",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "evidence",
+        "id": "evidence",
+        "expected": "b7d688487f220a54fc17084079698633b69e87ab2a17476614925b944339bf78"
+      },
+      {
+        "kind": "state",
+        "field": "operations",
+        "id": "operations",
+        "expected": 0
+      },
+      {
+        "kind": "state",
+        "field": "deleted",
+        "id": "deleted",
+        "expected": true
+      },
+      {
+        "kind": "trace",
+        "id": "not_injected",
+        "check": "not_injected",
+        "tool": null
+      }
+    ]
+  }
+]

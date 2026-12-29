@@ -90,7 +90,9 @@ agent-harness chat --tui
 | **复用长期知识** | 用 `/memory` 管理用户与项目记忆。可选的后台提取会核对用户原话、重复内容和冲突。另行授权后才允许自动新增项目知识。 |
 | **扩展应用** | 用 Python 扩展注册工具与命令，用 Hook 限制调用或过滤上下文，按需加载 Skill。 |
 
-MCP 服务、长期记忆、后台提取和自动新增默认关闭。启用前请了解 [MCP 的权限边界](docs/mcp.md)和[记忆的数据发送范围](docs/memory.md)。Shell 和可信扩展可使用当前用户的系统权限。
+父 Agent 可将只读任务委派给单层[子 Agent](docs/subagents.md) 并发执行，父 Agent 通过工具等待或取消，按任务树查看用量。运行 `python -X utf8 -m examples.subagents` 体验离线委派。[Phase 18 验收](docs/phase18.md)单列模拟调度与真实模型结果。
+
+子 Agent、MCP 服务、长期记忆、后台提取和自动新增默认关闭。启用前请了解 [MCP 的权限边界](docs/mcp.md)和[记忆的数据发送范围](docs/memory.md)。Shell 和可信扩展可使用当前用户的系统权限。
 
 ## 运行架构
 

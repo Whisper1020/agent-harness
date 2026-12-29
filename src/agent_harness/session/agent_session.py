@@ -37,6 +37,13 @@ class AgentSession:
                 lambda event: record_refusal(self, event)
             )
 
+    def subagent_history(self):
+        """Read-only diagnostic snapshots. No live capabilities are restored."""
+        from agent_harness.subagents.journal import read_history
+
+        self.ready()
+        return read_history(self.manager.log.path.with_suffix(".subagents"))
+
     def ready(self):
         if (
             self.agent.is_running

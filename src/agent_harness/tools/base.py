@@ -152,7 +152,22 @@ class Tool:
             try:
                 if is_async:
                     return await func(**kwargs)
-                return await asyncio.to_thread(func, **kwargs)
+                if not context.subagent:
+                    return await asyncio.to_thread(func, **kwargs)
+                # Cancelling to_thread only cancels the waiter. Drain synchronous
+                # read-only work before a child releases its concurrency slot.
+                worker = asyncio.create_task(asyncio.to_thread(func, **kwargs))
+                try:
+                    return await asyncio.shield(worker)
+                except asyncio.CancelledError:
+                    while not worker.done():
+                        try:
+                            await asyncio.wait({worker})
+                        except asyncio.CancelledError:
+                            continue
+                    if not worker.cancelled():
+                        worker.exception()
+                    raise
             except (ToolTimeoutError, ToolUncertainError):
                 raise
             except Exception:

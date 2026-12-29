@@ -66,6 +66,10 @@ class Renderer:
         self.line(f"[{kind} queued] {message_id}{hint}")
 
     def handle_event(self, event):
+        from agent_harness.subagents import SubagentEvent
+
+        if isinstance(event, SubagentEvent) and event.kind != "progress":
+            self.line(event.describe())
         if isinstance(event, RunStart):
             if self.interactive:
                 self.line(f"[Run started] {event.run_id}")
@@ -159,6 +163,8 @@ class Renderer:
             self.line(
                 f"[{r.stop_reason}] turns={r.turn_count} model_calls={r.model_call_count} model_attempts={r.model_attempt_count} tools={r.tool_call_count} tokens(in/out)={usage(r.usage)}"
             )
+            if r.tree:
+                self.line(r.tree.describe())
             if r.compaction_attempts:
                 self.line(
                     f"Compactions={r.compaction_successes}/{r.compaction_attempts} summary_calls={r.summary_calls} summary_tokens(in/out)={usage(r.summary_usage)}"

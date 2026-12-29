@@ -1,5 +1,11 @@
 # 架构说明
 
+## Phase 18 的父子运行边界
+
+[Agent.run](../src/agent_harness/agent/agent.py) 按可信策略为每次父运行建立一个 [SubagentManager](../src/agent_harness/subagents/manager.py)。普通工具批次保持串行。委派工具先登记 ID，工具结果提交到原始历史后才排队。工厂从父级有效绑定和只读授权的交集中选择工具，每个子实例使用同一 Runtime 和独立 RunExposure。结束时先停止调度，等待全部子任务退出，将子任务统计合并到独立的 AgentResult.tree，最后发布父 RunEnd。AgentResult.usage 只计算当前实例的主请求和摘要。
+
+消息只进入各自历史。父会话保存委派工具结果，单独的诊断文件不提供执行权限。请求与 HTTP 回调按 asyncio 上下文计量，子任务以身份封装的事件转发状态。详见[配置、取消与计量](subagents.md)及[实测结果](phase18.md)。
+
 ## Phase 17 的两条请求路径
 
 - 工具注册与激活 → RunExposure → 当前可用的 Deferred 元数据 → SearchIndex → 可靠提交搜索结果 → 下一轮 advance → RequestSnapshot → 原执行器和审批。缓存不跨 Run，索引只返回元数据。

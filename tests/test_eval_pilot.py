@@ -275,7 +275,7 @@ def test_formal_plan_and_fingerprint():
     assert (
         data["code_sha256"]
         == bfcl.fingerprint(data["files"])
-        == "1790e281f72548fca2eab8038e77144980bd245b520e165e8a4f8444593e298a"
+        == "8ff410725a5f4a30bd67777c66ee1ccb4fc25443371acba28f547ffed7c00fb3"
     )
     changed = {
         k

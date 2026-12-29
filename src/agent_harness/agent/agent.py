@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from copy import deepcopy
 from dataclasses import replace
 from uuid import uuid4
@@ -30,6 +31,7 @@ from agent_harness.llm.events import (
 from agent_harness.llm.history import validate_tool_history
 from agent_harness.llm.types import ModelConfig
 from agent_harness.skills import SkillError
+from agent_harness.subagents import SubagentManager, SubagentPolicy
 from agent_harness.tools import ActiveToolSet, ToolContext, ToolExecutor
 from agent_harness.tools.exposure import ExposureStatus, RunExposure, check_policy
 
@@ -110,6 +112,8 @@ class Agent:
         tool_context: ToolContext,
         *,
         estimator=estimate,
+        subagents: SubagentPolicy | None = None,
+        readonly_tools=(),
         memory_manager=None,
         memory_tools: bool = True,
         credentials=(),
@@ -118,6 +122,19 @@ class Agent:
         convert_to_llm: ConvertToLlm | None = None,
     ):
         self._exposure = None
+        self._policy = (
+            SubagentPolicy.model_validate(subagents.model_dump())
+            if subagents is not None
+            else SubagentPolicy()
+        )
+        self._readonly = tuple(readonly_tools)
+        self._delegates = None
+        self._meter = self._policy.enabled
+        self._delegation_tools = {}
+        if self._policy.enabled:
+            from agent_harness.subagents.tools import bindings
+
+            self._delegation_tools = bindings(self)
         self._last_tool_count = 0
         self._skills = None
         self._credentials = credentials
@@ -164,7 +181,11 @@ class Agent:
 
     @property
     def is_running(self) -> bool:
-        return self._state.is_running or self._maintenance is not None
+        return (
+            self._state.is_running
+            or self._maintenance is not None
+            or self._delegates is not None
+        )
 
     @property
     def requires_recovery(self) -> bool:
@@ -404,6 +425,14 @@ class Agent:
     def _install_tools(self, active_tools, *, maintenance=False):
         if not isinstance(active_tools, ActiveToolSet):
             raise TypeError("Expected an ActiveToolSet.")
+        if self._delegation_tools:
+            items = [active_tools.get(n) for n in active_tools.list_names()]
+            for name, binding in self._delegation_tools.items():
+                if not active_tools.contains(name):
+                    items.append(binding)
+                elif active_tools.get(name) is not binding:
+                    raise ValueError("Conflicting delegation binding.")
+            active_tools = active_tools.derive(items)
         from agent_harness.memory.tools import SearchMemory, WriteMemory
 
         for name in active_tools.list_names():
@@ -1052,6 +1081,8 @@ class Agent:
         if not self.can_cancel:
             return False
         task = self._maintenance if self._maintenance is not None else self._task
+        if self._delegates:
+            self._delegates.stop()
         return task.cancel()
 
     def _observe(self, progress):
@@ -1077,6 +1108,26 @@ class Agent:
                 call.tool_call_id = event.tool_call_id
                 call.name = event.tool_name
                 call.raw_arguments += event.arguments_delta
+
+    @asynccontextmanager
+    async def delegation(self):
+        """Independent SDK batch on an idle, explicitly authorized parent."""
+        self._ready()
+        if not self._policy.enabled:
+            raise ValueError("Subagents disabled.")
+
+        def emit(event):
+            for listener in tuple(self._listeners.values()):
+                notify(listener, event)
+
+        manager = self._delegates = SubagentManager(self, str(uuid4()), emit, sdk=True)
+        try:
+            yield manager
+        finally:
+            try:
+                await manager.close()
+            finally:
+                self._delegates = None
 
     async def run(
         self,
@@ -1104,7 +1155,7 @@ class Agent:
         state = self._state
         config = deepcopy(self._config)
         run_id = str(uuid4())
-        record = _Record(run_id)
+        record = _Record(run_id, meter=self._meter)
         exposure = self._new_exposure()
         context = replace(self._context(record.messages), exposure=exposure)
 
@@ -1165,6 +1216,10 @@ class Agent:
             from agent_harness.memory.context import RunMemory
 
             self._run_memory = RunMemory(self._memory_manager, run_id)
+        manager = None
+        if self._policy.enabled:
+            manager = self._delegates = SubagentManager(self, run_id, emit)
+            context = replace(context, after_tool_commit=manager.committed)
         task = self._task = asyncio.create_task(execute())
         try:
             emit(RunStart(run_id))
@@ -1186,6 +1241,14 @@ class Agent:
                 result = task.result()
             raise
         finally:
+            cancelled_during_close = False
+            if manager:
+                try:
+                    await manager.close()
+                except asyncio.CancelledError:
+                    cancelled_during_close = True
+                self._delegates = None
+                result = replace(result, tree=manager.summary(result))
             self._task = None
             self._record = None
             self._last_tool_count = exposure.request_count
@@ -1212,4 +1275,6 @@ class Agent:
                 state.last_result = deepcopy(result)
                 state.interrupted_batch = result.interrupted_batch
                 emit(RunEnd(run_id, result))
+            if cancelled_during_close:
+                raise asyncio.CancelledError
         return result

@@ -10,6 +10,7 @@ from .llm.catalog import resolve_model
 from .llm.types import ContextPolicy, ModelConfig, ProviderConfig, RequestOptions
 from .mcp.config import ServerConfig, ServerName
 from .memory.config import MemoryConfig
+from .subagents import SubagentPolicy
 
 
 class SkillConfig(BaseModel):
@@ -29,6 +30,7 @@ class ExtensionConfig(BaseModel):
 
 class AppConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    subagents: SubagentPolicy = SubagentPolicy()
     memory: MemoryConfig = MemoryConfig()
     tool_exposure: ExposurePolicy = ExposurePolicy()
     mcp_servers: dict[ServerName, ServerConfig] = Field(default_factory=dict)
@@ -91,6 +93,7 @@ def load_config(path: Path) -> AppConfig:
         "skills",
         "mcp_servers",
         "memory",
+        "subagents",
         "tool_exposure",
     }:
         raise ValueError("unknown top-level configuration field")
@@ -117,6 +120,7 @@ def load_config(path: Path) -> AppConfig:
         fields["id"] = alias
     try:
         return AppConfig(
+            subagents=data.get("subagents", {}),
             memory=data.get("memory", {}),
             tool_exposure=data.get("tool_exposure", {}),
             mcp_servers=data.get("mcp_servers", {}),

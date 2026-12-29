@@ -172,6 +172,13 @@ class HookDispatcher:
 
         return remove
 
+    def fork(self):
+        child = HookDispatcher()
+        child._entries = {
+            kind: entries.copy() for kind, entries in self._entries.items()
+        }
+        return child
+
     def has(self, kind):
         return bool(self._entries[kind])
 

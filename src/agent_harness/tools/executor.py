@@ -71,6 +71,7 @@ class ToolExecutor:
                 "permission_denied", "External tools require a permission policy."
             )
         from agent_harness.memory.tools import SearchMemory, WriteMemory
+        from agent_harness.subagents.tools import DelegationTool
 
         from .search import SearchTool
 
@@ -85,6 +86,7 @@ class ToolExecutor:
             context,
             external_source=tool.external_source,
             call_id=call.id,
+            delegation=type(tool) is DelegationTool,
             internal_search=type(tool) is SearchTool,
             memory_review=review,
             memory_search=type(tool) is SearchMemory,

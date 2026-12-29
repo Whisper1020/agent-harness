@@ -78,6 +78,11 @@ class _Writes:
 
 
 class _BoundSink(_Writes):
+    def subagent_journal(self, run_id, views):
+        from agent_harness.subagents.journal import save
+
+        save(self._manager.log.path.with_suffix(".subagents"), run_id, views)
+
     def __init__(self, manager):
         self._manager = manager
 

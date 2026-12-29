@@ -708,6 +708,8 @@ class HarnessApp(TerminalView):
         if isinstance(event, ev.TurnStart):
             self.turn = event.turn_index
             self.status("Running")
+        elif isinstance(event, ev.SubagentEvent) and event.kind != "progress":
+            await self.note(event.describe())
         elif isinstance(event, Deltas):
             await self.delta("".join(event.parts))
         elif isinstance(event, ev.MessageCommitted):
@@ -768,6 +770,8 @@ class HarnessApp(TerminalView):
             await self.finish_stream()
             await self.interrupted()
             result = event.result
+            if result.tree:
+                await self.note(result.tree.describe())
             for item in (*result.pending_steering, *result.pending_follow_up):
                 label = self.queued.pop(item.id, "输入")
                 await self.note(f"{label} 未处理 · {item.id[:8]}  {task_preview(item)}")

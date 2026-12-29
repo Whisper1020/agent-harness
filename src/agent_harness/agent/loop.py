@@ -3,6 +3,7 @@ from collections import deque
 from contextlib import asynccontextmanager, contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
+from time import perf_counter
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -32,6 +33,7 @@ from agent_harness.llm.events import (
     ToolCallDeltaEvent,
 )
 from agent_harness.llm.functions import observe_functions
+from agent_harness.subagents.types import RequestCost
 from agent_harness.tools import ToolContext, ToolExecutor, to_tool_result_message
 from agent_harness.tools.errors import ToolTimeoutError, ToolUncertainError
 from agent_harness.tools.exposure import RunExposure
@@ -117,6 +119,8 @@ class _Record:
     turn: int = 0
     usages: list[Usage | None] = field(default_factory=list)
     model_attempts: int = 0
+    meter: bool = False
+    requests: list[RequestCost] = field(default_factory=list)
     http: int | None = None
     summary_http: int | None = None
     turn_attempt_start: int = 0
@@ -155,8 +159,22 @@ class _Record:
             if summary:
                 self.summary_http = (self.summary_http or 0) + 1
 
-        with count_request(client, submitted), count_http(sent):
-            yield
+        before = len(self.usages)
+        previous_http = self.http
+        started = perf_counter() if self.meter else None
+        try:
+            with count_request(client, submitted), count_http(sent):
+                yield
+        finally:
+            if self.meter and len(self.usages) > before:
+                self.requests.append(
+                    RequestCost(
+                        summary,
+                        perf_counter() - started,
+                        None if self.http is None else self.http - previous_http,
+                        None,
+                    )
+                )
 
     @property
     def summary_calls(self):
@@ -233,6 +251,10 @@ class _Record:
             ),
             http_requests=self.http,
             summary_http_requests=self.summary_http,
+            # Summary usage arrives after its request scope has closed.
+            requests=tuple(
+                replace(r, usage=self.usages[i]) for i, r in enumerate(self.requests)
+            ),
         )
 
 
@@ -402,6 +424,8 @@ async def execute_tool_calls(
             record.pending.pop(0)
             record.dispatched = False
             context.exposure.committed(snapshot, call, wrapped)
+            if context.after_tool_commit:
+                context.after_tool_commit(snapshot, call, wrapped)
             if context.skills and snapshot.allowed.contains(call.name):
                 context.skills.committed(snapshot.allowed, record, call, wrapped)
             emit(MessageCommitted(record.run_id, record.turn, wrapped))

@@ -19,3 +19,5 @@ class ToolContext:
     memory_review: str | None = None
     memory_search: bool = False
     memory_confirmed: bool = False
+    delegation: bool = False
+    subagent: bool = False

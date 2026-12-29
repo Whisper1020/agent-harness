@@ -189,6 +189,7 @@ class Builtins:
         search = context.internal_search
         if (
             not search
+            and not context.delegation
             and not context.memory_review
             and not context.memory_search
             and not external
@@ -197,7 +198,12 @@ class Builtins:
         ):
             return PermissionDecision(False)
         forced = context.required_approval
-        readonly = search or context.memory_search or name in ("read", "load_skill")
+        readonly = (
+            context.delegation
+            or search
+            or context.memory_search
+            or name in ("read", "load_skill")
+        )
         if readonly and not forced:
             return PermissionDecision(True)
         if not readonly and self.mode not in ("ask", "auto-approve"):
@@ -212,6 +218,10 @@ class Builtins:
             operation = context.memory_review or "search long-term memory"
             state = None
             preview = json.dumps(args, ensure_ascii=False)
+        elif context.delegation:
+            operation = "manage read-only subagent"
+            state = None
+            preview = json.dumps(args, ensure_ascii=True)
         elif search:
             operation = "search local tool metadata"
             state = None

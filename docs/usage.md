@@ -38,6 +38,12 @@ python -m ruff format --check .
 
 参见[架构说明](architecture.md)、[开发路线图](roadmap.md)和[开发约定](../AGENTS.md)。
 
+## 使用子 Agent
+
+在可信用户配置的 `[subagents]` 表内设 `enabled = true`。默认关闭，普通 CLI 和 Textual 共用同一选项。可输入“分别委派两个子任务读取 alpha.txt 和 beta.txt，等两者完成后汇总”。文件必须是允许发送给模型的数据。现有取消入口同时取消未完成的子任务。额外模型请求可能产生费用。
+
+用 `python -X utf8 -m examples.subagents` 运行免密钥演示。SDK 可以传入 SubagentPolicy 和只读工具实例，通过 `async with agent.delegation()` 管理批次。参见[配置、角色和完整示例](subagents.md)。
+
 ## 使用长期记忆
 
 默认关闭。普通持久会话可在可信 TOML 中设置 `[memory]` 和 `enabled = true`。CLI 和 Textual 输入 `/memory` 查看、搜索和管理记录。用户级跨项目共享，项目级按工作目录隔离。启用后相关记忆可发送到模型服务，模型申请写入时需要独立确认。只允许读取可设 `write_policy = "disabled"`。

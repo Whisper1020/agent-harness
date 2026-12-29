@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 from agent_harness.core.messages import AssistantMessage, TextBlock, Usage, UserMessage
 from agent_harness.core.tool_types import ExposurePolicy
 from agent_harness.llm.types import ContextPolicy, ModelConfig, RequestOptions
+from agent_harness.subagents import TaskTree
+from agent_harness.subagents.types import RequestCost
 
 from .context import AgentMessage, WorkingMessage
 
@@ -77,6 +79,8 @@ class AgentResult:
     main_usage: Usage | None = None
     http_requests: int | None = None
     summary_http_requests: int | None = None
+    requests: tuple[RequestCost, ...] = ()
+    tree: TaskTree | None = None
 
     @property
     def completed(self):

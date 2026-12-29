@@ -7,6 +7,7 @@ from typing import Literal
 
 from agent_harness.core.messages import Usage
 from agent_harness.llm.events import ModelStreamEvent
+from agent_harness.subagents import SubagentEvent
 from agent_harness.tools.approval import Approval
 
 from .context import AgentMessage, AgentToolResultMessage
@@ -123,6 +124,7 @@ AgentEvent = (
     ContextUsageUpdated
     | CompactionStart
     | CompactionEnd
+    | SubagentEvent
     | RunStart
     | TurnStart
     | ModelProgress

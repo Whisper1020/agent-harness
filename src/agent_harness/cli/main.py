@@ -392,12 +392,23 @@ async def launch_selected(
         ToolExecutor(suite),
         suite.active() if suite else registry.select(registry.list_names()),
         ToolContext(Path.cwd()),
+        **(
+            {
+                "subagents": config.subagents,
+                "readonly_tools": (suite.registry.get("read"),),
+            }
+            if suite and config.subagents.enabled
+            else {}
+        ),
         credentials=credentials,
         **(
             {"memory_manager": memory, "memory_tools": suite is not None}
             if memory
             else {}
         ),
+    )
+    delegation_tools = (
+        agent._delegation_tools if suite and config.subagents.enabled else ()
     )
     memory_tools = agent._memory_tools if memory else {}
     if suite:
@@ -440,6 +451,7 @@ async def launch_selected(
             "multiply",
             "load_skill",
             *memory_tools,
+            *delegation_tools,
         }
     )
     try:
@@ -482,7 +494,11 @@ async def launch_selected(
             suite.mcp = MCPManager(
                 config.mcp_servers,
                 base_dir=path.parent,
-                reserved=(*suite.registry.list_names(), *extensions.tool_names),
+                reserved=(
+                    *suite.registry.list_names(),
+                    *extensions.tool_names,
+                    *delegation_tools,
+                ),
                 credentials=credentials,
             )
             await suite.mcp.start()

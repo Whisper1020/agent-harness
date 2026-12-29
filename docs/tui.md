@@ -69,6 +69,10 @@ agent-harness chat --tui --no-session
 
 MCP 复用通用工具行和默认拒绝的内联审批。详情显示服务、原始工具、参数及 Hook 原因。Esc 取消正在等待的调用，已发出的请求仍可能产生副作用。执行状态未知时先核实外部结果，再按 /recover 提示处理。切换会话复用同一实例的连接。界面不启动独立事件循环，退出后由公共启动流程关闭客户端。详见 [MCP](mcp.md)。
 
+## 子任务状态
+
+在可信配置中[启用委派](subagents.md)后，对话区按短 ID 和角色显示 pending、running 和终态。Tree 汇总行显示任务数、并发峰值、模型调用、HTTP、Token 和等待跨度。取消当前运行时会先清理子任务。子 Agent 的文字流不会接管主回复草稿。离线 Textual Pilot 覆盖状态行，真实终端外观未另行手测。
+
 ## 运行边界
 
 `cli.main.launch_selected` 组装模型、工具、项目提示、技能、扩展和 Hook。`serve` 负责 AgentSession 和前端选择，进入 TUI 时才导入可选依赖。原有 CLI 和 SDK 不依赖 Textual。正式 TUI 通过 run_async 复用现有事件循环，退出先结束受管理任务，再由原启动流程关闭会话、释放写锁并清理扩展。

@@ -43,6 +43,7 @@ Phase16.4-Baseline.zip.sha256
 /commit-map.csv
 /.ci/bfcl-upstream/
 /sessions/
+*.subagents
 /traces/
 /runs/
 /artifacts/

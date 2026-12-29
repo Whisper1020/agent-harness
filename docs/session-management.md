@@ -140,6 +140,10 @@ EntryIndex 保存节点 ID、父 ID、类型、展示标签和安全标志。按
 
 before_run 拒绝时保留运行开始与结束记录，结束原因为 hook_blocked，不提交本次用户消息。工具被拒绝时以原调用 ID 提交正式错误结果，未进入 Handler 不写 tool_start。等待 Hook 或审批时中断的调用按未启动恢复。回放、导航和 Fork 不执行历史 Hook，新的运行只使用当前宿主绑定的处理器。无需新增 JSONL 记录类型。旧版读取器可能不认识新增的运行结束原因。
 
+## 可选的委派记录
+
+父会话仍然是 JSONL 的唯一写入者。子 Agent 不绑定父会话。调用、等待及取消走普通工具消息。同目录 .subagents 只保存有限诊断，空闲时通过 AgentSession.subagent_history() 查看。未终结项按中断处理，历史分支不具备运行权限。详见[生命周期和恢复边界](subagents.md)。
+
 ## 可选的记忆提取
 
 Phase 14.3–14.4 只在持久化 AgentSession 上按授权订阅 Run 事件。JSONL 成功追加完成记录后，待处理引用在独立的短事务中保存。仅通过原始 message ID、条目定位信息及内容摘要核对材料，不沿 Session 的当前 head 扫描。Resume、Fork 和压缩不会重新登记共有历史，分支新提交独立登记。后台只读日志文件，单独打开其他会话时遵守单写者锁。同步关闭将尽力保存尚未落库的引用，异步应用可用 `await session.aclose()` 等待取消和清理。详见[增量处理](memory.md)。

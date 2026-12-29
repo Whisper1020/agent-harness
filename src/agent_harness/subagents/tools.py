@@ -19,6 +19,10 @@ class Spawn(ToolArgs):
     context: str = Field(default="", max_length=16000)
 
 
+class ScopedSpawn(Spawn):
+    workspace: str | None = Field(default=None, max_length=32)
+
+
 AgentID = Annotated[str, Field(min_length=1, max_length=64)]
 
 
@@ -33,6 +37,10 @@ class Cancel(ToolArgs):
 
 def view(v, *, answer=False):
     data = dict(agent_id=v.agent_id, role=v.role, status=v.status.value)
+    if v.workspace_id:
+        data.update(
+            workspace_id=v.workspace_id, changeset_id=v.changeset_id, writes=v.writes
+        )
     if answer:
         data.update(
             untrusted_result=v.answer,
@@ -60,11 +68,9 @@ def bindings(agent):
             raise ValueError("Delegation unavailable outside parent dispatch.")
         return agent._delegates
 
-    async def spawn(args: Spawn, ctx: ToolContext):
+    async def spawn(args, ctx: ToolContext):
         try:
-            return view(
-                scope()._create(args.task, args.role, args.context, ctx.call_id)
-            )
+            return view(await scope().model_spawn(args, ctx.call_id))
         except ValueError as exc:
             return denied(exc)
 
@@ -86,12 +92,21 @@ def bindings(agent):
             return denied(exc)
 
     roles = ", ".join(r.name for r in agent._policy.roles)
+    action = "read-only"
+    if agent._workspaces:
+        action = (
+            "scoped (optional workspace grants: "
+            + ", ".join(
+                f"{k} for {v.role}" for k, v in agent._workspaces.grants.items()
+            )
+            + "; issue writable spawns separately from other tools)"
+        )
     for name, model, handler, description in (
         (
             "spawn_agent",
-            Spawn,
+            ScopedSpawn if agent._workspaces else Spawn,
             spawn,
-            f"Delegate one independent read-only task. Roles: {roles}. No parent history. Pass necessary context, never secrets. Returns a pending ID. Use wait_agents before answering or editing.",
+            f"Delegate one independent {action} task. Roles: {roles}. No parent history. Pass necessary context, never secrets. Returns a pending ID. Use wait_agents before answering or editing.",
         ),
         (
             "wait_agents",

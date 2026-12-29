@@ -114,6 +114,8 @@ sequenceDiagram
 
 [工厂](../src/agent_harness/subagents/factory.py)新建独立 Agent 并调用原有 Agent.run。新实例独立持有状态、历史、压缩、防抖、临时工具暴露、流式状态及取消控制。保留可信 application_prompt、角色提示、显式任务与背景，不复制父系统消息、技能、历史、长期记忆或临时加载结果。具有约束力的应用规则应放在 application_prompt、权限策略和 Hook 中。自定义客户端、权限策略、工具及 Hook 回调由宿主保证并发安全，避免用闭包注入父历史。
 
+以下约束适用于默认只读路径。宿主显式传入工作区管理器后，`await batch.spawn("更新清单", role="developer", workspace="east")` 可以选择与角色绑定的命名授权。多项写入请使用 `spawn_many`，同一批模型请求只发委派调用。子任务按自身根路径重建内置文件工具。未指定授权仍为只读。查看 `workspace_id`、`writes` 和 `changeset_id` 可追踪实际结果。详见[配置和失败语义](workspaces.md)。
+
 可用工具需同时属于父有效范围、角色名称列表和 readonly_tools 中的**同一工具实例**。Hidden、不可用、写文件、Shell、记忆、Skill 加载及递归委派被排除。父级限制、Hook 和实时可用性继续生效。Deferred 工具须在子 Run 自己搜索并在下一轮激活。MCP 仅允许宿主核查后显式绑定的只读实例，仍需父 PermissionPolicy 允许。MCP 重连替换绑定后需要重新授权。工具名称、描述和只读提示不足以授予权限。
 
 子执行不复用父审批，不连接后台交互审批。需人工确认时拒绝。自定义权限策略必须遵守无审批回调的约束。无法继承自定义执行器、历史投影控制或受限 tool_choice 时拒绝构建子实例。共享目录没有快照和操作系统沙箱，可信工具或服务自身仍能产生副作用。建议父 Agent 等待所有读取完成再统一修改。
@@ -124,3 +126,7 @@ sequenceDiagram
 - 只有父会话写入原 JSONL。持久会话另有同目录 .subagents 文件，原子替换，最多保留最近 64 个涉及委派的 Run，大小上限 4 MiB。仅记录诊断字段，省略任务、原始对话及答案。运行时间点使用进程单调时钟，更新时间为 UTC。日志异常通过 tree.journal_error 报告。AgentSession.subagent_history() 在空闲时只读，未完成记录显示 interrupted。若写入终态失败，持久记录可能落后于内存结果，此时不能据此判断外部操作是否发生。Resume、Tree 和 Fork 不重启任务，不导入活动授权。
 - AgentResult.usage 仍只统计父 Run。tree.parent 和每个 children[i].cost 提供主模型、摘要、轮次、工具数、请求耗时和 HTTP 次数。requests 按提交顺序保存明细。tree.total 的每个字段要求全部请求都有观测，tree.known 只合计有报告的部分，missing 记录输入或输出未知的请求。缓存读写、推理为明细，不能重复相加。自定义客户端未上报 HTTP 时该项未知。wall_seconds 是任务树运行跨度，cumulative_seconds 汇总各子任务执行时间。
 - 详见[工程验证与限制](phase18.md)。单个批次不提供跨进程 Worker、崩溃续跑或嵌套委派。Phase 19 的[协作 SDK](orchestration.md)在批次上方维护独立状态。`agent.delegation(max_concurrency=n)` 可进一步收紧并发。`manager.policy` 提供实际策略，`manager.validate_spawn(task, role=..., context=...)` 可以预检一项输入，不创建任务或预留名额。静态预检不替代后续运行时的工具授权。Workflow 只能收窄这些边界，交接记录和模型建议都不能授予新权限。
+
+### 写入权限复核
+
+命名授权绑定到角色，批量申请在派发前统一检查。不同父 Run、Workflow 和 SDK 入口在同一进程共享写入占用。父级和普通只读子任务各自维护读取版本。取消或超时只发出停止请求，已经进入提交的操作可能完成，必须等执行线程退出再释放资源。请查询实际变更记录，避免依赖最终回答。

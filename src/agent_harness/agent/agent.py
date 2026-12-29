@@ -113,6 +113,7 @@ class Agent:
         *,
         estimator=estimate,
         subagents: SubagentPolicy | None = None,
+        workspaces=None,
         readonly_tools=(),
         memory_manager=None,
         memory_tools: bool = True,
@@ -127,6 +128,18 @@ class Agent:
             if subagents is not None
             else SubagentPolicy()
         )
+        self._workspaces = workspaces
+        if workspaces is not None:
+            from agent_harness.tools.builtins import Builtins
+
+            suite = tool_executor.permission_policy
+            if (
+                not self._policy.enabled
+                or type(suite) is not Builtins
+                or suite.workspace.root != workspaces.root
+            ):
+                raise ValueError("Workspaces require matching builtins and delegation.")
+            suite.managed = True
         self._readonly = tuple(readonly_tools)
         self._delegates = None
         self._meter = self._policy.enabled
@@ -1221,7 +1234,11 @@ class Agent:
         manager = None
         if self._policy.enabled:
             manager = self._delegates = SubagentManager(self, run_id, emit)
-            context = replace(context, after_tool_commit=manager.committed)
+            context = replace(
+                context,
+                after_tool_commit=manager.committed,
+                before_batch=manager.before_batch if self._workspaces else None,
+            )
         task = self._task = asyncio.create_task(execute())
         try:
             emit(RunStart(run_id))

@@ -2,6 +2,7 @@ import asyncio
 import json
 from concurrent.futures import Future
 from dataclasses import replace
+from time import perf_counter
 from typing import Annotated, Literal
 
 from pydantic import Field
@@ -9,6 +10,7 @@ from pydantic import Field
 from agent_harness.skills.registry import LoadSkillArgs
 from agent_harness.tools import PermissionDecision, ToolContext, ToolRegistry, tool
 from agent_harness.tools.validation import argument_snapshot
+from agent_harness.workspaces.locks import access, relative
 
 from .files import (
     MAX_BYTES,
@@ -18,6 +20,7 @@ from .files import (
     prepare,
     read_file,
     result,
+    snapshot,
 )
 from .shell import SHELL, executable, execute
 
@@ -29,8 +32,22 @@ Timeout = Annotated[float, Field(gt=0, le=120, allow_inf_nan=False)]
 
 
 class Builtins:
-    def __init__(self, root, *, protected=(), mode="ask", broker=None, excluded_env=()):
+    def __init__(
+        self,
+        root,
+        *,
+        protected=(),
+        mode="ask",
+        broker=None,
+        excluded_env=(),
+        file_search=False,
+        lease=None,
+    ):
         self.workspace = Workspace(root, protected)
+        self.file_search = file_search
+        self.lease = lease
+        self.versions = {}
+        self.managed = lease is not None
         self.mode = mode
         self.broker = broker
         self.secrets = set()
@@ -47,7 +64,20 @@ class Builtins:
         ):
             """Read actual UTF-8 workspace file contents with 1-based line numbers; paginate with offset."""
             try:
-                response = read_file(self.workspace, path, offset, limit)
+                if self.lease:
+                    path = str(relative(path))
+                target = self.workspace.path(path)
+                with access(target):
+                    if self.managed:
+                        try:
+                            stamp = snapshot(target)[1]
+                        except ValueError:
+                            stamp = None
+                    response = read_file(self.workspace, path, offset, limit)
+                    if self.managed and stamp is not None:
+                        if snapshot(target)[1] != stamp:
+                            return result("version_conflict", error=True)
+                        self.versions[target.parts] = stamp
                 response.content[0].text = self.redact(response.content[0].text)
                 if len(response.content[0].text.encode()) > MAX_BYTES:
                     return result(
@@ -59,16 +89,47 @@ class Builtins:
                 return self.failure(exc)
 
         def change(name, args, context, begin_commit):
+            started = perf_counter()
+            plan = None
             try:
-                plan = prepare(self.workspace, name, args)
-                if context.approved_state != (plan.path, plan.stamp):
-                    return result(
-                        "Approval absent or file changed since review.", error=True
-                    )
-                response = apply_change(self.workspace, plan, begin_commit)
-                response.details["diff"] = self.redact(plan.diff)
-                return response
-            except (ValueError, OSError) as exc:
+                target = self.workspace.path(args["path"])
+                with access(
+                    target, write=True, owner=self.lease.id if self.lease else None
+                ):
+                    _, stamp = snapshot(target)
+                    if self.managed and self.versions.get(target.parts) != stamp:
+                        raise ValueError("version_conflict")
+                    plan = prepare(self.workspace, name, args)
+                    if (
+                        context.approved_state != (plan.path, plan.stamp)
+                        or plan.stamp != stamp
+                    ):
+                        raise ValueError(
+                            "Approval absent or file changed since review."
+                        )
+                    response = apply_change(self.workspace, plan, begin_commit)
+                    if self.managed:
+                        after, new = snapshot(target)
+                        if after != plan.after or not new:
+                            raise ValueError("post_write_uncertain")
+                        self.versions[target.parts] = new
+                        if self.lease:
+                            self.lease.record(
+                                relative(args["path"]).as_posix(),
+                                plan.operation,
+                                stamp,
+                                new,
+                                "written",
+                                None,
+                                started,
+                            )
+                    response.details["diff"] = self.redact(plan.diff)
+                    return response
+            except (ValueError, OSError, asyncio.CancelledError) as exc:
+                if self.lease:
+                    self.lease.failure(args["path"], name, exc, started, plan)
+                if isinstance(exc, asyncio.CancelledError):
+                    raise
                 return self.failure(exc)
 
         async def run_change(name, args, context):
@@ -130,11 +191,43 @@ class Builtins:
                 self.excluded_env,
             )
 
+        @tool
+        def find_files(query: PathArg):
+            """Find up to 100 allowed workspace files by a literal filename substring."""
+            import os
+            from pathlib import Path
+
+            matches = []
+            for base, dirs, names in os.walk(self.workspace.root):
+                for name in sorted(dirs + names):
+                    try:
+                        value = str(
+                            (Path(os.path.relpath(base, self.workspace.root))) / name
+                        )
+                        self.workspace.path(
+                            str(relative(value)), directory=name in dirs
+                        )
+                    except (OSError, ValueError):
+                        if name in dirs:
+                            dirs.remove(name)
+                        continue
+                    if name in names and query.casefold() in name.casefold():
+                        matches.append(self.redact(value))
+                        if len(matches) >= 100:
+                            return result("\n".join(matches)[:8192], truncated=True)
+            return result("\n".join(matches)[:8192] or "No matches.")
+
+        if file_search:
+            self.registry.register(replace(find_files, source="builtin"))
         for item in (read, write, edit, shell):
             self.registry.register(replace(item, source="builtin"))
 
+        self.original = {n: self.registry.get(n) for n in self.registry.list_names()}
+
     def active(self):
         names = ["read"] if self.mode == "read-only" else self.registry.list_names()
+        if self.mode == "read-only" and self.file_search:
+            names.append("find_files")
         if self.mode == "read-only" and self.registry.contains("search_memory"):
             from agent_harness.memory.tools import SearchMemory
 
@@ -155,8 +248,8 @@ class Builtins:
         return text
 
     def redact(self, text):
-        for key in self.secrets:
-            text = text.replace(key, "[REDACTED]")
+        for secret in self.secrets:
+            text = text.replace(secret, "[REDACTED]")
         return text
 
     def failure(self, exc):
@@ -203,6 +296,12 @@ class Builtins:
             or search
             or context.memory_search
             or name in ("read", "load_skill")
+            or (
+                self.file_search
+                and name == "find_files"
+                and not extension
+                and not external
+            )
         )
         if readonly and not forced:
             return PermissionDecision(True)
@@ -219,7 +318,7 @@ class Builtins:
             state = None
             preview = json.dumps(args, ensure_ascii=False)
         elif context.delegation:
-            operation = "manage read-only subagent"
+            operation = "manage subagent"
             state = None
             preview = json.dumps(args, ensure_ascii=True)
         elif search:
@@ -230,6 +329,12 @@ class Builtins:
             operation = "load registered skill instructions"
             state = None
             preview = json.dumps(args, ensure_ascii=True)
+        elif (
+            self.file_search and name == "find_files" and not extension and not external
+        ):
+            operation = "find files"
+            state = None
+            preview = json.dumps(args)
         elif name == "read":
             try:
                 self.workspace.path(args["path"])
@@ -261,8 +366,28 @@ class Builtins:
             state = (SHELL, args["command"])
         else:
             try:
-                plan = await asyncio.to_thread(prepare, self.workspace, name, args)
+                started = perf_counter()
+                if self.lease:
+                    self.lease.authorize(args["path"])
+
+                def review():
+                    target = self.workspace.path(args["path"])
+                    with access(
+                        target, write=True, owner=self.lease.id if self.lease else None
+                    ):
+                        if (
+                            self.managed
+                            and self.versions.get(target.parts) != snapshot(target)[1]
+                        ):
+                            raise ValueError("version_conflict")
+                        return prepare(self.workspace, name, args)
+
+                plan = await asyncio.to_thread(review)
+                if self.managed and self.versions.get(plan.path.parts) != plan.stamp:
+                    raise ValueError("version_conflict")
             except (ValueError, OSError) as exc:
+                if self.lease:
+                    self.lease.failure(args["path"], name, exc, started)
                 return PermissionDecision(
                     False, public_reason=self.failure(exc).content[0].text
                 )

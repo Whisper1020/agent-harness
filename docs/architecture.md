@@ -1,5 +1,27 @@
 # 架构说明
 
+## Phase 19.5 的受控写入
+
+```mermaid
+flowchart TD
+    APP[可信应用 / SDK] --> WF[WorkflowRunner 协作编排]
+    APP --> SM[SubagentManager 并发调度]
+    WF --> SM
+    SM --> RT[Agent Runtime 单个 Agent 执行]
+    RT --> T[ToolExecutor 与文件工具]
+    SM -->|按需分配和释放| WM[WorkspaceManager 工作区与写入资源]
+    WM -->|工作目录和授权| T
+    WM --> R[共享只读或受控写入 · 无需 Git]
+    WM -->|显式选择| G[Git Worktree 与 ChangeSet]
+    WF -->|可选集成| IM[IntegrationManager]
+    G --> IM
+    IM -->|独立分支与测试结果| WF
+```
+
+宿主为 Agent 注入 [WorkspaceManager](../src/agent_harness/workspaces/manager.py)。[SubagentManager](../src/agent_harness/subagents/manager.py) 申请并持有授权，仍负责队列、并发、取消和计量。子实例按根目录重建内置工具。普通工具批次仍串行，涉及工作区的模型委派批次先登记，在所有委派结果提交后一起调度。SDK 的 spawn_many 在入队前整批检查。默认只读路径保持独立。
+
+[WorkflowRunner](../src/agent_harness/orchestration/runner.py) 将实际 Workspace 和 ChangeSet 身份绑定到 Artifact。受信任的 [IntegrationManager](../src/agent_harness/workspaces/integration.py) 在独立工作树按声明顺序集成并执行固定测试。冲突或测试失败可以触发一次有预算的反馈。详见[路径、版本及清理边界](workspaces.md)。
+
 ## Phase 19 的协作边界
 
 [WorkflowRunner](../src/agent_harness/orchestration/runner.py) 在应用层获取一次 `Agent.delegation()` 独占批次。固定步骤或[模型建议](../src/agent_harness/orchestration/dynamic.py)经过预算与授权检查后才提交给同一个 FIFO。每次派发仍由 Phase 18 工厂创建独立 Agent，使用原来的上下文管理、工具检查和模型协议。编排器不发起父推理。

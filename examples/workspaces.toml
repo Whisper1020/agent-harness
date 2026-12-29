@@ -1,0 +1,46 @@
+# Trusted SDK input. Never load this from an untrusted project automatically.
+[developer]
+name = "developer"
+prompt = "Use the authorized file tools only. Read existing files before editing."
+tools = ["read", "find_files", "write", "edit"]
+max_turns = 6
+
+[workspaces]
+enabled = true
+max_workspaces = 4
+allow_integration = true
+max_rework = 1
+# Use a trusted interpreter path and an isolated test environment in real applications.
+test_command = "python -I -B check.py"
+test_timeout = 30
+cleanup_success = false
+
+[[workspaces.grants]]
+name = "inspect"
+mode = "readonly"
+role = "developer"
+
+[[workspaces.grants]]
+name = "east"
+mode = "shared"
+role = "developer"
+directories = ["east"]
+run_tests = false
+
+[[workspaces.grants]]
+name = "west"
+mode = "shared"
+role = "developer"
+files = ["west/stock.txt"]
+
+[[workspaces.grants]]
+name = "first"
+mode = "worktree"
+role = "developer"
+files = ["east.py"]
+
+[[workspaces.grants]]
+name = "second"
+mode = "worktree"
+role = "developer"
+files = ["west.py"]

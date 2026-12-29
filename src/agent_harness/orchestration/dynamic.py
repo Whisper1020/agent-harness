@@ -110,7 +110,9 @@ def assignments(s, d):
     for a in d.tasks:
         require(a.role in s.workflow.workers, "unauthorized_worker")
         s.refs(a.artifact_ids)
-        jobs.append(Job(a.role, a.task, a.artifact_ids))
+        if a.workspace is not None:
+            require(a.workspace in s.workflow.workspaces, "unauthorized_grant")
+        jobs.append(Job(a.role, a.task, a.artifact_ids, workspace=a.workspace))
     return jobs
 
 
@@ -140,7 +142,21 @@ async def supervise(x, spec):
             outstanding=sorted(set(spec.required) - accomplished),
             records=records,
         )
-        task, d = await decide(x, "supervisor", PLAN, latest, projection, validate)
+        if spec.workspaces:
+            require(
+                x.manager.workspaces
+                and set(spec.workspaces) <= x.manager.workspaces.grants.keys(),
+                "unauthorized_grant",
+            )
+            projection["workspace_grants"] = {
+                name: x.manager.workspaces.grants[name].role for name in spec.workspaces
+            }
+        prompt = PLAN + (
+            " Worker tasks may select an authorized workspace by adding the workspace field."
+            if spec.workspaces
+            else ""
+        )
+        task, d = await decide(x, "supervisor", prompt, latest, projection, validate)
         if isinstance(d, Finish):
             finish(s, task, d)
             return

@@ -91,14 +91,26 @@ class WorkflowStep(Spec):
     role: Role
     task: Text
     optional: bool = False
+    workspace: Role | None = None
 
 
 class Parallel(Spec):
     workers: tuple[WorkflowStep, ...] = Field(min_length=1, max_length=31)
     aggregator: WorkflowStep
+    integrate: bool = False
+    rework: bool = False
 
     @model_validator(mode="after")
     def required(self):
+        if self.rework and not self.integrate:
+            raise ValueError("Rework requires integration.")
+        if self.integrate and (
+            self.aggregator.workspace
+            or any(not w.workspace or w.optional for w in self.workers)
+        ):
+            raise ValueError(
+                "Integration requires mandatory workspace workers and a read-only aggregator."
+            )
         if self.aggregator.optional:
             raise ValueError("Aggregator is required")
         return self
@@ -120,6 +132,7 @@ class Pipeline(Spec):
 
 class Supervisor(Spec):
     workers: tuple[Role, ...] = Field(min_length=1, max_length=15)
+    workspaces: tuple[Role, ...] = Field(default=(), max_length=32)
     required: tuple[Role, ...] = Field(default=(), max_length=15)
 
     @model_validator(mode="after")
@@ -165,6 +178,7 @@ WorkflowSpec = Pipeline | Parallel | Supervisor | Handoff
 
 
 class Assignment(Strict):
+    workspace: Role | None = None
     role: Role
     task: Text
     artifact_ids: IDs = ()

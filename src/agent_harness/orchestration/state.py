@@ -56,6 +56,8 @@ class SharedState:
         self.handoffs: list[Transition] = []
         self.events: list[WorkflowEvent] = []
         self.final = None
+        self.integrations = []
+        self.reworked = False
 
     @property
     def remaining(self):
@@ -111,7 +113,7 @@ class SharedState:
         )
         return [self.artifacts[k] for k in ids]
 
-    def message(self, task, kind, recipient, content, ids=()):
+    def message(self, task, kind, recipient, content, ids=(), *, host=False):
         require(self.tasks.get(task.subagent_id) == task, "unknown_sender")
         require(
             recipient in self.workflow.roles or recipient == "@runner",
@@ -122,7 +124,7 @@ class SharedState:
         msg = CollaborationMessage(
             uuid4().hex,
             self.id,
-            "@runner" if kind == "task" else task.role,
+            "@runner" if host or kind == "task" else task.role,
             recipient,
             kind,
             content,
@@ -171,8 +173,26 @@ class SharedState:
             parent,
         )
 
-    def commit(self, task, text, sources, *, truncated=False, parent=None):
+    def commit(
+        self,
+        task,
+        text,
+        sources,
+        *,
+        truncated=False,
+        parent=None,
+        child=None,
+        integration_id=None,
+    ):
         item = self.draft(task, text, sources, truncated=truncated, parent=parent)
+        if child:
+            item = replace(
+                item,
+                workspace_id=child.workspace_id,
+                changeset_id=child.changeset_id,
+                writes=child.writes,
+                integration_id=integration_id,
+            )
         return self.publish(task, item)
 
     def publish(self, task, item):
@@ -207,6 +227,7 @@ class SharedState:
             self.owner,
             self.stage,
             self.remaining,
+            tuple(self.integrations),
             tree,
             elapsed,
             error,

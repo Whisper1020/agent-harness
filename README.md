@@ -94,6 +94,10 @@ agent-harness chat --tui
 
 多角色任务可以用 [Workflow SDK](docs/orchestration.md) 串行传递证据、并行核查后汇总，或由模型提出委派和交接建议。运行 `python -X utf8 -m examples.multi_agent` 无需密钥即可查看五个离线示例。追加 `--cases E --trace` 可看审核返工的模拟轨迹。参见 [Phase 19 验收](docs/phase19.md)。
 
+需要并行改文件时，宿主可以通过 [Workspace SDK](docs/workspaces.md) 为开发角色指定文件或目录。普通目录可直接并行写入，也可以选择 Git Worktree 隔离提交，在独立工作树集成并测试。子任务默认只读。运行 `python -X utf8 -m examples.workspaces --cases A` 无需 Git 或密钥。去掉 `--cases A` 可演示集成、冲突和一次返工，详见 [Phase 19.5 验收](docs/phase19.5.md)。
+
+**Phase 19.5 是当前项目主要功能开发的最后一个阶段。** [路线图](docs/roadmap.md)保留 Phase 20（Agent Service 与 Web 应用）作为暂缓的可选扩展。下一阶段直接进入 Phase 21 的最终交付与技术复盘。
+
 子 Agent、MCP 服务、长期记忆、后台提取和自动新增默认关闭。启用前请了解 [MCP 的权限边界](docs/mcp.md)和[记忆的数据发送范围](docs/memory.md)。Shell 和可信扩展可使用当前用户的系统权限。
 
 ## 运行架构

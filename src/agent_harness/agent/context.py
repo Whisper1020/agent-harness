@@ -225,6 +225,7 @@ class AgentContext:
     skills: "SkillRuntime | None" = None
     exposure: RunExposure | None = None
     after_tool_commit: Callable | None = None
+    before_batch: Callable | None = None
 
     def __post_init__(self):
         if self.history is None:

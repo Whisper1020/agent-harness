@@ -2,6 +2,10 @@
 
 适用于一次请求内的分工、交接和审核。只要一条普通 Run 能处理，就无需启动多角色流程。每个决策、修正、工作和复审都有单独的模型成本。需要应用显式启用 SubagentPolicy，普通 Agent 默认行为不变。
 
+## 有写入需求的流程
+
+默认流程仍使用只读角色。应用可为 WorkflowStep 指定 `workspace`，为 Supervisor 限定 `workspaces` 名称集合。Parallel 的 `integrate=True` 要求每个 Worker 使用必选的 Worktree 授权，Aggregator 保持只读。配置 `rework=True` 且宿主允许时，冲突反馈计入同一流程预算。查看 `result.integrations` 中每次尝试的状态和实测记录。汇总角色没有自动切换到集成分支，最终文件依据是集成 Commit 与宿主测试。参见[示例和安全边界](workspaces.md)。
+
 ## 快速运行
 
 ```powershell
@@ -128,3 +132,7 @@ audit = Handoff(
 on_event 接收同步 WorkflowEvent，记录阶段、任务、子实例、Run 及相关引用。result.task_tree 沿用请求级主模型与摘要明细，role_costs 按角色汇总。usage 只汇总所有请求均已报告的字段，known 是已知小计，missing 统计输入或输出缺失。缓存及推理已包含在对应总量内。wall_seconds 是实际跨度，cumulative_seconds 是子任务累计时间。
 
 result.trace() 返回可 JSON 序列化的元数据，省略任务、消息、产物和模型回复正文。角色名、ID 和时间仍可识别业务，导出前按需进一步脱敏。原始 result 包含正文，勿直接写公共日志。内存结果和诊断轨迹不会写入父 Session 或自动续跑。详见[验收记录](phase19.md)。
+
+### 冲突证据链
+
+在集成流程中，按工作区和 ChangeSet 引用核对实际修改。冲突后由 `@runner` 向对应开发者发送引用原产物的反馈，修订 Artifact 保留 `parent_artifact_id`、递增版本及首次集成引用。宿主以已集成前缀为基准，只应用修订项和未尝试的后续项。一个 WorkspaceManager 内，不同集成调用也不能重复挑选同一已尝试的 ChangeSet。未能确定实际结果时保留工作树人工复核。

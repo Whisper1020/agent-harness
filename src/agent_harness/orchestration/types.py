@@ -6,6 +6,7 @@ from typing import Literal
 
 from agent_harness.core.messages import Usage
 from agent_harness.subagents import Status, TaskTree
+from agent_harness.workspaces.types import IntegrationResult
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,7 @@ class Job:
     task: str
     ids: tuple[str, ...] = ()
     optional: bool = False
+    workspace: str | None = None
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,8 @@ class WorkflowStatus(StrEnum):
 
 MessageKind = Literal["task", "result", "feedback", "status", "handoff"]
 EventKind = Literal[
+    "workspace_assigned",
+    "integration_finished",
     "workflow_started",
     "stage_started",
     "task_assigned",
@@ -98,6 +102,10 @@ class Artifact:
     version: int = 1
     parent_artifact_id: str | None = None
     artifact_type: str = "text"
+    workspace_id: str | None = None
+    changeset_id: str | None = None
+    integration_id: str | None = None
+    writes: int = 0
 
 
 @dataclass(frozen=True)
@@ -146,6 +154,7 @@ class WorkflowResult:
     current_owner: str | None
     rounds: int
     remaining_runs: int
+    integrations: tuple[IntegrationResult, ...]
     task_tree: TaskTree
     wall_seconds: float
     error: str | None
@@ -160,7 +169,7 @@ class WorkflowResult:
 
     @property
     def feedback_rounds(self):
-        return sum(t.feedback for t in self.handoffs)
+        return sum(m.message_type == "feedback" for m in self.messages)
 
     @property
     def usage(self):
@@ -196,6 +205,17 @@ class WorkflowResult:
         tree = self.task_tree
         return dict(
             workflow_id=self.workflow_id,
+            integrations=[
+                dict(
+                    workspace_id=i.workspace_id,
+                    status=i.status,
+                    applied=i.applied,
+                    git_seconds=i.git_seconds,
+                    test_status=i.test.status if i.test else None,
+                    test_seconds=i.test.seconds if i.test else None,
+                )
+                for i in self.integrations
+            ],
             mode=self.mode,
             status=self.status,
             final_artifact_id=self.final_artifact_id,

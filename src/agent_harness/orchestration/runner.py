@@ -17,6 +17,8 @@ from .types import Job, WorkflowResult, WorkflowStatus
 class Execution:
     def __init__(self, manager, state):
         self.manager = manager
+        manager.workflow_id = state.id
+        self.integrating = None
         self.s = state
         self.cancelled = False
         self.deadline = perf_counter() + state.policy.workflow_timeout_seconds
@@ -58,6 +60,12 @@ class Execution:
                 ],
                 **extra,
             )
+            if job.workspace is not None:
+                try:
+                    grant = self.manager.check_workspace(job.role, job.workspace)
+                except (OSError, ValueError):
+                    raise Stop("unauthorized_grant") from None
+                payload["workspace"] = grant.name
             context = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
             require(
                 len(context) <= self.manager.policy.max_context_chars, "context_budget"
@@ -70,8 +78,40 @@ class Execution:
             batch.append((job, context))
         return batch
 
-    async def dispatch(self, batch):
+    async def dispatch(self, batch, base=None):
         s = self.s
+        if any(j.workspace for j, _ in batch):
+            try:
+                rows = await self.manager.spawn_many(
+                    [(j.task, j.role, ctx, j.workspace) for j, ctx in batch], _base=base
+                )
+            except (OSError, ValueError) as exc:
+                self.check()
+                safe = {
+                    "write_scope_conflict",
+                    "workspace_limit",
+                    "dirty_repository",
+                    "source_head_changed",
+                    "git_failed",
+                    "git_unavailable",
+                }
+                raise Stop(
+                    str(exc) if str(exc) in safe else "workspace_setup_failed"
+                ) from None
+            tasks = [
+                s.assign(c.agent_id, j) for c, (j, _) in zip(rows, batch, strict=True)
+            ]
+            for task, c in zip(tasks, rows, strict=True):
+                self.check()
+                s.emit("task_assigned", task)
+                self.check()
+                if c.workspace_id:
+                    s.emit("workspace_assigned", task, reference=c.workspace_id)
+                self.check()
+                s.message(task, "task", task.role, task.task, task.inputs)
+            children = await self.manager.wait_all([c.agent_id for c in rows])
+            self.check()
+            return [(s.tasks[c.agent_id], c) for c in children]
         ids = []
         for job, context in batch:
             self.check()
@@ -99,15 +139,25 @@ class Execution:
         self.check()
         return [(s.tasks[c.agent_id], c) for c in rows]
 
-    async def work(self, jobs, *, supervised=False, **extra):
+    async def work(
+        self, jobs, *, supervised=False, base=None, integration_id=None, **extra
+    ):
         s = self.s
-        rows = await self.dispatch(self.prepare(jobs, **extra))
+        rows = await self.dispatch(self.prepare(jobs, **extra), base)
         produced = []
         failure = None
         for task, c in rows:
             item = None
             if c.status == Status.COMPLETED and c.answer.strip():
-                item = s.commit(task, c.answer, task.inputs, truncated=c.truncated)
+                item = s.commit(
+                    task,
+                    c.answer,
+                    task.inputs,
+                    truncated=c.truncated,
+                    parent=task.inputs[0] if extra.get("feedback") else None,
+                    child=c,
+                    integration_id=integration_id,
+                )
             ok = item and not item.truncated
             reason = (
                 "incomplete_artifact"
@@ -133,21 +183,124 @@ class Execution:
             raise Stop(failure)
         return tuple(produced)
 
+    async def integrate(self, step, inputs):
+        from agent_harness.workspaces import IntegrationManager
+
+        s = self.s
+        pool = self.manager.workspaces
+        engine = IntegrationManager(pool)
+        changes = [pool.get(s.artifacts[k].workspace_id).changeset for k in inputs]
+        require(all(c and c.result_commit for c in changes), "missing_changeset")
+        parent = changes[0].parent_run_id
+
+        async def apply(changes, previous=None):
+            self.check()
+            self.integrating = asyncio.current_task()
+            try:
+                row = await engine.integrate(
+                    changes,
+                    parent_run_id=parent,
+                    workflow_id=s.id,
+                    continuation=previous,
+                )
+            except asyncio.CancelledError:
+                if self.cancelled:
+                    raise Stop("cancelled", WorkflowStatus.CANCELLED) from None
+                raise
+            finally:
+                self.integrating = None
+                if engine.results and engine.results[-1] not in s.integrations:
+                    s.integrations.append(engine.results[-1])
+            self.check()
+            s.emit(
+                "integration_finished", status=row.status, reference=row.workspace_id
+            )
+            return row
+
+        result = await apply(changes)
+        if (
+            result.conflict
+            and step.rework
+            and not s.reworked
+            and pool.policy.max_rework
+        ):
+            budget(
+                s.remaining >= 2 and s.stage + 2 <= s.policy.max_collaboration_rounds,
+                "rework_budget",
+            )
+            budget(s.policy.max_feedback_rounds >= 1, "feedback_limit")
+            index = next(
+                i
+                for i, c in enumerate(changes)
+                if c.changeset_id == result.conflict.changeset_id
+            )
+            w = step.workers[index]
+            source = s.artifacts[inputs[index]]
+            task = s.tasks[changes[index].agent_id]
+            note = (
+                "Integration "
+                + result.status
+                + " on "
+                + ", ".join(result.conflict.files)
+                + ". Read current files, preserve prior integrated work, then resolve your assignment."
+            )
+            require(len(note) <= s.policy.max_message_chars, "message_size")
+            s.reworked = True
+            message = s.message(
+                task, "feedback", w.role, note, (source.artifact_id,), host=True
+            )
+            s.emit("feedback_requested", task, reference=message.message_id)
+            self.stage()
+            revised = await self.work(
+                [Job(w.role, w.task, (source.artifact_id,), workspace=w.workspace)],
+                base=result.commit,
+                feedback=note,
+                integration_id=result.workspace_id,
+            )
+            item = s.artifacts[revised[0]]
+            replacement = pool.get(item.workspace_id).changeset
+            require(replacement and replacement.result_commit, "missing_revision")
+            inputs = (*inputs[:index], *revised, *inputs[index + 1 :])
+            result = await apply([replacement, *changes[index + 1 :]], result)
+        require(result.status == "completed", "integration_" + result.status)
+        return inputs, result.workspace_id
+
     async def static(self, spec):
         ids = ()
         for step in spec.steps if isinstance(spec, Pipeline) else (spec,):
             self.stage()
+            integration_id = None
             if isinstance(step, Parallel):
+                if step.integrate:
+                    pool = self.manager.workspaces
+                    require(
+                        pool
+                        and pool.policy.allow_integration
+                        and all(
+                            w.workspace in pool.grants
+                            and pool.grants[w.workspace].mode == "worktree"
+                            for w in step.workers
+                        ),
+                        "integration_not_authorized",
+                    )
                 budget(len(step.workers) + 1 <= self.s.remaining, "run_limit")
                 inputs = await self.work(
-                    [Job(w.role, w.task, ids, w.optional) for w in step.workers]
+                    [
+                        Job(w.role, w.task, ids, w.optional, w.workspace)
+                        for w in step.workers
+                    ]
                 )
                 require(inputs, "no_worker_result")
+                if step.integrate:
+                    inputs, integration_id = await self.integrate(step, inputs)
                 step = step.aggregator
                 self.stage()
             else:
                 inputs = ids
-            new = await self.work([Job(step.role, step.task, inputs, step.optional)])
+            new = await self.work(
+                [Job(step.role, step.task, inputs, step.optional, step.workspace)],
+                integration_id=integration_id,
+            )
             ids = new or ids
         require(ids, "no_result")
         self.s.final = self.s.artifacts[ids[0]]
@@ -180,6 +333,8 @@ class WorkflowRunner:
             return False
         self._active.cancelled = True
         self._active.manager.stop()
+        if self._active.integrating:
+            self._active.integrating.cancel()
         return True
 
     async def run(

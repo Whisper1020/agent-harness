@@ -44,6 +44,10 @@ Start in an isolated project. Review any extensions, MCP servers and permissions
 
 The [workflow SDK](docs/orchestration.md) supports ordered pipelines, parallel checks with aggregation, validated supervisor proposals and role handoffs with bounded review loops. Run `python -X utf8 -m examples.multi_agent` without an API key. Add `--cases E --trace` to inspect a simulated review and revision. The [Phase 19 report](docs/phase19.md) includes both unsuccessful and successful live attempts.
 
+Subagents remain read-only by default. The opt-in [Workspace SDK](docs/workspaces.md) grants scoped writes in ordinary folders or isolates edits in Git worktrees. The host can test a separate integration branch and request one revision. Run `python -X utf8 -m examples.workspaces --cases A` offline without Git, or omit `--cases A` to include the Git scenarios. Worktrees provide no OS sandbox. See [validation](docs/phase19.5.md).
+
+**Phase 19.5 concludes the current feature development cycle.** The [roadmap](docs/roadmap.md) defers Phase 20 (Agent Service & Web Application) as an optional extension. Phase 21 (Final Delivery & Technical Review) is next.
+
 ## What the experiments showed
 
 The frozen study ran 444 GPT-6.2 Sol trials over the Responses API. Of these, 432 were valid. A separate set of 45 deterministic trials exercised engineering constraints. Repetitions and derived scenarios share source tasks.

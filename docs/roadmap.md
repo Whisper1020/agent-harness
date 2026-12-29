@@ -46,12 +46,27 @@ Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能�
 | 17. Harness Performance Optimization | [BM25F 检索、压缩规划与 36 次真实 Dev 对照](phase17.md) | 已完成并冻结 |
 | 18. Subagent 与并发执行 | [独立运行、委派、取消、计量与 Session](subagents.md) | 已完成并冻结，见[验收记录](phase18.md) |
 | 19. Multi-Agent 协作机制 | [四种编排策略与反馈修订](orchestration.md) | 已完成并冻结，见[验收报告](phase19.md) |
+| 19.5. Workspace Management | [受控并行编辑、可选 Git Worktree、集成与一次返工](workspaces.md) | 已完成，见[阶段报告](phase19.5.md) |
 
 ## 后续安排
 
-保留 Phase 16.4 正式基线。Phase 17 的 Dev 实验用于验证工程取舍。
+**Phase 19.5 是当前项目主要功能开发的最后一个阶段。** Phase 1–14 的运行时、上下文、扩展与记忆，Phase 15 的多模型协议兼容，Phase 16 的评测框架和 Phase 17–19.5 的性能优化、委派、协作与工作区能力均已完成。保留 Phase 16.4 正式基线与 Phase 17 的 Dev 实验口径。
 
 | 阶段 | 方向 | 状态 |
 | --- | --- | --- |
-| 20 | Agent Service 与 Web 应用 | 待开发 |
-| 21 | 项目交付与技术复盘 | 待开发 |
+| 20 | Agent Service & Web Application（原服务与 Web 应用规划） | 暂缓，未来可选扩展 |
+| 21 | Final Delivery & Technical Review（最终交付与技术复盘） | 下一阶段，无需等待 Phase 20 |
+
+### Phase 21 初步计划
+
+以下仅为计划，均未启动。
+
+| 子阶段 | 计划内容 |
+| --- | --- |
+| 21.1 Final Architecture Review & Validation | 回顾整体架构、模块职责和依赖，核查可靠性与安全边界，进行最终功能验收，记录限制与可选扩展。 |
+| 21.2 Repository & Documentation Delivery | 整理 GitHub README、架构图、快速启动、SDK、CLI 和 TUI 示例、功能演示、实测数据与交付资料。 |
+| 21.3 Resume Preparation | 面向 AI Agent 研发实习，提炼技术工作并逐项核对源码、量化证据、实验条件及适用范围。 |
+| 21.4 Technical Review | 复盘运行时与消息、模型协议、工具与 MCP 权限、Session 恢复、上下文与长期记忆、Skills 和 Extensions、评测框架、工具发现和压缩优化、异步委派、多智能体编排及工作区与 Git 集成。 |
+| 21.5 Interview Preparation | 准备项目介绍、设计取舍、关键源码、系统设计题、实验解释与模拟面试。 |
+
+服务与 Web 应用、分布式或多进程调度、操作系统级沙箱、更大规模的 Harness Benchmark、Skill Evolution、Self-Evolving Agent 和 RSI 仅列为未来可选方向，不纳入本次交付。

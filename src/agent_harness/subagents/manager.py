@@ -71,6 +71,8 @@ class _Job:
     done: asyncio.Future
     child: object = None
     stop: str | None = None
+    lease: object = None
+    finalizing: asyncio.Task | None = None
 
 
 class SubagentManager:
@@ -81,6 +83,11 @@ class SubagentManager:
             raise ValueError("Subagents disabled.")
         self._parent = parent
         self._sdk = sdk
+        self.workspaces = parent._workspaces
+        self.workflow_id = None
+        self._group = ()
+        self._held = []
+        self._group_error = None
         self._policy = parent._policy
         if max_concurrency is not None:
             if type(max_concurrency) is not int or max_concurrency < 1:
@@ -172,14 +179,74 @@ class SubagentManager:
             raise ValueError("Sensitive input refused.")
         return prompt
 
-    def _create(self, task, role, context, call_id=None):
+    def before_batch(self, calls):
+        self._group = ()
+        self._held = []
+        self._group_error = None
+        if any(
+            c.name == "spawn_agent" and c.arguments.get("workspace") is not None
+            for c in calls
+        ):
+            self._group = tuple(c.id for c in calls if c.name == "spawn_agent")
+            if len(self._group) != len(calls):
+                self._group_error = "Writable spawns require a dedicated tool batch."
+            elif len(self._jobs) + len(calls) > self.policy.max_subagents_per_run:
+                self._group_error = "Subagent limit reached."
+
+    def check_workspace(self, role, name):
+        if self.workspaces is None:
+            raise ValueError("Workspaces disabled.")
+        return self.workspaces.check(self._parent, role, name)
+
+    async def spawn_many(self, requests, *, _base=None, _call_id=None):
+        """Preflight (task, role, context, grant) tuples before any scheduling."""
+        requests = tuple(requests)
+        if len(self._jobs) + len(requests) > self.policy.max_subagents_per_run:
+            raise ValueError("Subagent limit reached.")
+        entries = []
+        grants = []
+        for task, role, context, name in requests:
+            self.validate_spawn(task, role=role, context=context)
+            aid = str(uuid4())
+            entries.append((aid, task, role, context))
+            if name is not None:
+                self.check_workspace(role, name)
+                grants.append((aid, role, name))
+        leases = {}
+        if grants:
+            leases = await self.workspaces.allocate(
+                self._parent, self._run_id, self.workflow_id, grants, _base
+            )
+        try:
+            if len(self._jobs) + len(entries) > self.policy.max_subagents_per_run:
+                raise ValueError("Subagent limit reached.")
+            return tuple(
+                self._create(t, r, c, _call_id, aid, leases.get(aid))
+                for aid, t, r, c in entries
+            )
+        except BaseException:
+            for aid, lease in leases.items():
+                if aid not in self._jobs:
+                    lease.end("cancelled")
+            raise
+
+    def _create(self, task, role, context, call_id=None, aid=None, lease=None):
         prompt = self.validate_spawn(task, role=role, context=context)
         if call_id is not None and any(
             j.view.tool_call_id == call_id for j in self._jobs.values()
         ):
             raise ValueError("Duplicate spawn call.")
-        v = SubagentResult(str(uuid4()), self._run_id, role, perf_counter(), call_id)
-        job = self._jobs[v.agent_id] = _Job(v, prompt, self._loop.create_future())
+        v = SubagentResult(
+            aid or str(uuid4()),
+            self._run_id,
+            role,
+            perf_counter(),
+            call_id,
+            workspace_id=lease.id if lease else None,
+        )
+        job = self._jobs[v.agent_id] = _Job(
+            v, prompt, self._loop.create_future(), lease=lease
+        )
         if call_id is not None:
             self._pending[call_id] = job
         self._event(job, "created")
@@ -187,8 +254,22 @@ class SubagentManager:
             self._schedule(job)
         return v
 
-    async def spawn(self, task, *, role="general", context=""):
-        return self._create(task, role, context)
+    async def spawn(self, task, *, role="general", context="", workspace=None):
+        if workspace is None:
+            return self._create(task, role, context)
+        return (await self.spawn_many([(task, role, context, workspace)]))[0]
+
+    async def model_spawn(self, args, call_id):
+        if self._group_error:
+            raise ValueError(self._group_error)
+        grant = getattr(args, "workspace", None)
+        if grant is not None:
+            return (
+                await self.spawn_many(
+                    [(args.task, args.role, args.context, grant)], _call_id=call_id
+                )
+            )[0]
+        return self._create(args.task, args.role, args.context, call_id)
 
     def committed(self, snapshot, call, wrapped):
         if snapshot.run_id != self._run_id or not snapshot.allowed.contains(call.name):
@@ -198,6 +279,19 @@ class SubagentManager:
         ):
             return
         job = self._pending.pop(call.id, None)
+        if call.id in self._group:
+            if job:
+                self._held.append(job)
+            if job is None or wrapped.message.is_error or not self._accepting():
+                self._group_error = "Workspace batch refused."
+            if self._group_error or call.id == self._group[-1]:
+                for held in self._held:
+                    if self._group_error or len(self._held) != len(self._group):
+                        self._stop(held, "batch_refused")
+                    else:
+                        self._schedule(held)
+                self._held = []
+            return
         if job is not None:
             if wrapped.message.is_error or not self._accepting():
                 self._stop(job, "not_committed")
@@ -253,6 +347,8 @@ class SubagentManager:
                 self._peak,
                 sum(j.view.status == Status.RUNNING for j in self._jobs.values()),
             )
+            if job.lease:
+                job.lease.started(event.run_id)
             self._event(job, "started", event)
         elif isinstance(event, (TurnStart, ToolCallStart)) or (
             isinstance(event, ModelProgress)
@@ -273,7 +369,11 @@ class SubagentManager:
         timer = None
         result = None
         try:
-            job.child = build_child(self._parent, job.view.role)
+            job.child = (
+                build_child(self._parent, job.view.role, job.lease)
+                if job.lease
+                else build_child(self._parent, job.view.role)
+            )
             timer = self._loop.call_later(
                 self._policy.child_timeout_seconds, self._stop, job, "timeout"
             )
@@ -287,7 +387,6 @@ class SubagentManager:
         finally:
             if timer:
                 timer.cancel()
-            job.child = None
             if not job.done.done():
                 reason = result.stop_reason if result else "child_setup_error"
                 if reason == "completed":
@@ -299,10 +398,31 @@ class SubagentManager:
                     reason = job.stop or reason
                 else:
                     status = Status.FAILED
+                if job.lease and status == Status.COMPLETED:
+                    try:
+                        job.finalizing = asyncio.current_task()
+                        await self.workspaces.finalize(job.lease)
+                    except asyncio.CancelledError:
+                        status, reason = Status.CANCELLED, job.stop or "cancelled"
+                    except Exception:
+                        status, reason = Status.FAILED, "workspace_finalize_error"
+                job.finalizing = None
+                job.child = None
                 self._finish(job, status, reason, result)
 
     def _finish(self, job, status, reason, result=None):
-        text = (result.final_text or "") if result and result.completed else ""
+        if job.lease:
+            h = job.lease.end(status)
+            if h.error:
+                status, reason = Status.FAILED, h.error
+            job.view = replace(
+                job.view,
+                changeset_id=h.changeset.changeset_id if h.changeset else None,
+                writes=len(h.confirmed),
+            )
+        text = (
+            (result.final_text or "") if result and status == Status.COMPLETED else ""
+        )
         for key in self._parent._credentials:
             if key:
                 text = text.replace(key, "[REDACTED]")
@@ -361,6 +481,9 @@ class SubagentManager:
             return
         if job.child is None:
             self._finish(job, Status.CANCELLED, reason)
+        elif job.finalizing:
+            job.stop = reason
+            job.finalizing.cancel()
         elif job.child.cancel():
             job.stop = reason
 
@@ -386,6 +509,17 @@ class SubagentManager:
                 await asyncio.wait(tuple(self._workers))
             except asyncio.CancelledError:
                 cancelled = True
+        if self.workspaces and self.workspaces.policy.cleanup_success:
+            for job in self._jobs.values():
+                if (
+                    job.lease
+                    and job.lease.view.resource == "retained"
+                    and job.view.status == Status.COMPLETED
+                ):
+                    try:
+                        await self.workspaces.cleanup(job.lease.id)
+                    except (ValueError, OSError):
+                        self._error = True
         self._ended = self._ended or perf_counter()
         self._emit = lambda _: None
         if cancelled:

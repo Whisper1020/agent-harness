@@ -117,6 +117,9 @@ class SubagentResult:
     truncated: bool = False
     collected: bool = False
     cost: RunCost = RunCost()
+    workspace_id: str | None = None
+    changeset_id: str | None = None
+    writes: int = 0
 
     @property
     def queue_seconds(self):

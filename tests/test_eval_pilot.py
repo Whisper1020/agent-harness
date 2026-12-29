@@ -272,11 +272,38 @@ def test_formal_plan_and_fingerprint():
         == bfcl.fingerprint(frozen["files"])
         == "3eed954ff34d755bebf30ad25b7ae123f45fd3a2dc3d924b4e9bfb8e2add9253"
     )
+    # Phase 19 (63eeeaf) remains pinned independently of workspace support.
+    phase19 = {
+        k: v
+        for k, v in data["files"].items()
+        if not k.startswith("src/agent_harness/workspaces/")
+    }
+    phase19.update(
+        {
+            "src/agent_harness/agent/agent.py": "69e3961015b9dc87b335192cc34c1b8f916dbeeead0932b15b1360b673fae6b2",
+            "src/agent_harness/agent/context.py": "db92fc205645bd94227825d6715fa5dd2744909cf5ade93bf36da9e5b1abbfe7",
+            "src/agent_harness/agent/loop.py": "1ab261e608137fb77b0d0e176a34723a12bac7189b16485478c9eb8bce239587",
+            "src/agent_harness/orchestration/dynamic.py": "2ac5fab755057bc028a25a631f4cf2a0f34dd146da1de8c81b23f9d993c614ce",
+            "src/agent_harness/orchestration/runner.py": "fd25aaec0851b1760866f6caaaef5009e5b096caf3a483fcc636b06bec183a6b",
+            "src/agent_harness/orchestration/specs.py": "a856d2e6de5fefcf35342876a507ee20d9ba1bcef88f302572b9b0a6deddad40",
+            "src/agent_harness/orchestration/state.py": "dee3c58526afe2d05756f3c10706129fcb1bbe4291c4bb419d396e792a52ed5b",
+            "src/agent_harness/orchestration/types.py": "cf574c4d7d1a4097f3744315005f95a0f0797e16fd04dc89f77a1622e09b10a5",
+            "src/agent_harness/subagents/factory.py": "637cbd7b67f9ae1517f120ed0526c674380027837e5f697ca35c8442f2ebd2f3",
+            "src/agent_harness/subagents/manager.py": "4d22432520d26921eb5bfcbc216b9630fc50d80fc7a8acda07da6c3787230cb1",
+            "src/agent_harness/subagents/tools.py": "6aead23d7dd87d8ed672cb5c11310f522f28434d80f026fa5e1286656f7b949c",
+            "src/agent_harness/subagents/types.py": "dbf6f1fe1d02c8f67c7f32b986bfd7c84c4203f3653963300ff1b61aa0f1b210",
+            "src/agent_harness/tools/builtins/__init__.py": "6fa578e25b12649d1bd633b9e66dedcc92d666a2d430005c704621ea3081dd5f",
+        }
+    )
+    assert (
+        bfcl.fingerprint(phase19)
+        == "03b5bdfe01db13c573bfc4e6f82705f9e72a92d8bacf3ce27cd36589b7cda487"
+    )
     # Check the Phase 18 manifest independently, restoring only the two
     # pre-extension hashes from ea8b8e6. The new tree has its own pin.
     previous = {
         name: digest
-        for name, digest in data["files"].items()
+        for name, digest in phase19.items()
         if not name.startswith("src/agent_harness/orchestration/")
     }
     previous["src/agent_harness/agent/agent.py"] = (
@@ -292,7 +319,7 @@ def test_formal_plan_and_fingerprint():
     assert (
         data["code_sha256"]
         == bfcl.fingerprint(data["files"])
-        == "03b5bdfe01db13c573bfc4e6f82705f9e72a92d8bacf3ce27cd36589b7cda487"
+        == "70a7a71d04030245c934ffdb09ddab16a61682ab4a9b195844e8ca561ff55307"
     )
     changed = {
         k

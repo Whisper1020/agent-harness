@@ -380,6 +380,8 @@ def classify_response(message, history, used_call_ids):
 async def execute_tool_calls(
     calls, context, executor, tool_context, timeout, record, emit, snapshot
 ):
+    if context.before_batch:
+        context.before_batch(calls)
     for call in calls:
         await _checkpoint()
         identity = (record.run_id, record.turn, call.id, call.name)

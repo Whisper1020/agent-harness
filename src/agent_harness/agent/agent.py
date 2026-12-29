@@ -1110,7 +1110,7 @@ class Agent:
                 call.raw_arguments += event.arguments_delta
 
     @asynccontextmanager
-    async def delegation(self):
+    async def delegation(self, *, max_concurrency: int | None = None):
         """Independent SDK batch on an idle, explicitly authorized parent."""
         self._ready()
         if not self._policy.enabled:
@@ -1120,7 +1120,9 @@ class Agent:
             for listener in tuple(self._listeners.values()):
                 notify(listener, event)
 
-        manager = self._delegates = SubagentManager(self, str(uuid4()), emit, sdk=True)
+        manager = self._delegates = SubagentManager(
+            self, str(uuid4()), emit, sdk=True, max_concurrency=max_concurrency
+        )
         try:
             yield manager
         finally:

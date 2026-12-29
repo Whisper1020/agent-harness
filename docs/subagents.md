@@ -123,4 +123,4 @@ sequenceDiagram
 - 父监听器收到 SubagentEvent，携带父 Run、子任务、子 Run、角色、状态、阶段及轮次。仅转发启动、Turn、工具开始、模型终态等元信息。CLI 与 TUI 使用相同的生命周期事件，复用取消入口。
 - 只有父会话写入原 JSONL。持久会话另有同目录 .subagents 文件，原子替换，最多保留最近 64 个涉及委派的 Run，大小上限 4 MiB。仅记录诊断字段，省略任务、原始对话及答案。运行时间点使用进程单调时钟，更新时间为 UTC。日志异常通过 tree.journal_error 报告。AgentSession.subagent_history() 在空闲时只读，未完成记录显示 interrupted。若写入终态失败，持久记录可能落后于内存结果，此时不能据此判断外部操作是否发生。Resume、Tree 和 Fork 不重启任务，不导入活动授权。
 - AgentResult.usage 仍只统计父 Run。tree.parent 和每个 children[i].cost 提供主模型、摘要、轮次、工具数、请求耗时和 HTTP 次数。requests 按提交顺序保存明细。tree.total 的每个字段要求全部请求都有观测，tree.known 只合计有报告的部分，missing 记录输入或输出未知的请求。缓存读写、推理为明细，不能重复相加。自定义客户端未上报 HTTP 时该项未知。wall_seconds 是任务树运行跨度，cumulative_seconds 汇总各子任务执行时间。
-- 详见[工程验证与限制](phase18.md)。没有共享状态协作、跨进程 Worker、崩溃续跑或嵌套委派。
+- 详见[工程验证与限制](phase18.md)。单个批次不提供跨进程 Worker、崩溃续跑或嵌套委派。Phase 19 的[协作 SDK](orchestration.md)在批次上方维护独立状态。`agent.delegation(max_concurrency=n)` 可进一步收紧并发。`manager.policy` 提供实际策略，`manager.validate_spawn(task, role=..., context=...)` 可以预检一项输入，不创建任务或预留名额。静态预检不替代后续运行时的工具授权。Workflow 只能收窄这些边界，交接记录和模型建议都不能授予新权限。

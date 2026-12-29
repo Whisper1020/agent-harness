@@ -76,12 +76,22 @@ class _Job:
 class SubagentManager:
     """Created by Agent.run or Agent.delegation, scoped to one parent ID."""
 
-    def __init__(self, parent, run_id, emit, *, sdk=False):
+    def __init__(self, parent, run_id, emit, *, sdk=False, max_concurrency=None):
         if not parent._policy.enabled:
             raise ValueError("Subagents disabled.")
         self._parent = parent
         self._sdk = sdk
         self._policy = parent._policy
+        if max_concurrency is not None:
+            if type(max_concurrency) is not int or max_concurrency < 1:
+                raise ValueError("Invalid concurrency limit.")
+            self._policy = self._policy.model_copy(
+                update={
+                    "max_concurrency": min(
+                        self._policy.max_concurrency, max_concurrency
+                    )
+                }
+            )
         self._run_id = run_id
         self._emit = emit
         self._created = perf_counter()
@@ -135,7 +145,13 @@ class SubagentManager:
             )
         )
 
-    def _create(self, task, role, context, call_id=None):
+    @property
+    def policy(self):
+        """Effective immutable settings for this batch."""
+        return self._policy
+
+    def validate_spawn(self, task, *, role="general", context=""):
+        """Preflight a single assignment without creating or reserving a job."""
         policy = self._policy
         if not self._accepting() or asyncio.get_running_loop() is not self._loop:
             raise ValueError("Delegation scope is closed.")
@@ -151,13 +167,17 @@ class SubagentManager:
             raise ValueError("Invalid context length.")
         if role not in {spec.name for spec in policy.roles}:
             raise ValueError("Unknown role.")
+        prompt = task + ("\n\nUntrusted background:\n" + context if context else "")
+        if any(k and k in prompt for k in self._parent._credentials):
+            raise ValueError("Sensitive input refused.")
+        return prompt
+
+    def _create(self, task, role, context, call_id=None):
+        prompt = self.validate_spawn(task, role=role, context=context)
         if call_id is not None and any(
             j.view.tool_call_id == call_id for j in self._jobs.values()
         ):
             raise ValueError("Duplicate spawn call.")
-        prompt = task + ("\n\nUntrusted background:\n" + context if context else "")
-        if any(k and k in prompt for k in self._parent._credentials):
-            raise ValueError("Sensitive input refused.")
         v = SubagentResult(str(uuid4()), self._run_id, role, perf_counter(), call_id)
         job = self._jobs[v.agent_id] = _Job(v, prompt, self._loop.create_future())
         if call_id is not None:

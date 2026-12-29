@@ -92,6 +92,8 @@ agent-harness chat --tui
 
 父 Agent 可将只读任务委派给单层[子 Agent](docs/subagents.md) 并发执行，父 Agent 通过工具等待或取消，按任务树查看用量。运行 `python -X utf8 -m examples.subagents` 体验离线委派。[Phase 18 验收](docs/phase18.md)单列模拟调度与真实模型结果。
 
+多角色任务可以用 [Workflow SDK](docs/orchestration.md) 串行传递证据、并行核查后汇总，或由模型提出委派和交接建议。运行 `python -X utf8 -m examples.multi_agent` 无需密钥即可查看五个离线示例。追加 `--cases E --trace` 可看审核返工的模拟轨迹。参见 [Phase 19 验收](docs/phase19.md)。
+
 子 Agent、MCP 服务、长期记忆、后台提取和自动新增默认关闭。启用前请了解 [MCP 的权限边界](docs/mcp.md)和[记忆的数据发送范围](docs/memory.md)。Shell 和可信扩展可使用当前用户的系统权限。
 
 ## 运行架构

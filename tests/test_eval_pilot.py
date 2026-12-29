@@ -272,10 +272,27 @@ def test_formal_plan_and_fingerprint():
         == bfcl.fingerprint(frozen["files"])
         == "3eed954ff34d755bebf30ad25b7ae123f45fd3a2dc3d924b4e9bfb8e2add9253"
     )
+    # Check the Phase 18 manifest independently, restoring only the two
+    # pre-extension hashes from ea8b8e6. The new tree has its own pin.
+    previous = {
+        name: digest
+        for name, digest in data["files"].items()
+        if not name.startswith("src/agent_harness/orchestration/")
+    }
+    previous["src/agent_harness/agent/agent.py"] = (
+        "36d8fec3db836ce1fb6a50db14fa5d2196d7662653c677429cb073120b7dbad6"
+    )
+    previous["src/agent_harness/subagents/manager.py"] = (
+        "a40341fefd8de23b7b3e40eed3f8878f7837907503b2ed25c3b0a5ef4b50027e"
+    )
+    assert (
+        bfcl.fingerprint(previous)
+        == "8ff410725a5f4a30bd67777c66ee1ccb4fc25443371acba28f547ffed7c00fb3"
+    )
     assert (
         data["code_sha256"]
         == bfcl.fingerprint(data["files"])
-        == "8ff410725a5f4a30bd67777c66ee1ccb4fc25443371acba28f547ffed7c00fb3"
+        == "03b5bdfe01db13c573bfc4e6f82705f9e72a92d8bacf3ce27cd36589b7cda487"
     )
     changed = {
         k

@@ -42,6 +42,8 @@ Start in an isolated project. Review any extensions, MCP servers and permissions
 
 [Subagents](docs/subagents.md) are opt-in. Delegation is limited to one level. Each child reuses the Agent runtime with its own history and a restricted tool set. The parent can wait or cancel and inspect separate request and token counts. Try `python -X utf8 -m examples.subagents` offline. The [Phase 18 report](docs/phase18.md) separates fixed-delay scheduling measurements from live functional checks.
 
+The [workflow SDK](docs/orchestration.md) supports ordered pipelines, parallel checks with aggregation, validated supervisor proposals and role handoffs with bounded review loops. Run `python -X utf8 -m examples.multi_agent` without an API key. Add `--cases E --trace` to inspect a simulated review and revision. The [Phase 19 report](docs/phase19.md) includes both unsuccessful and successful live attempts.
+
 ## What the experiments showed
 
 The frozen study ran 444 GPT-6.2 Sol trials over the Responses API. Of these, 432 were valid. A separate set of 45 deterministic trials exercised engineering constraints. Repetitions and derived scenarios share source tasks.

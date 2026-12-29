@@ -1,6 +1,6 @@
 # 开发路线图
 
-Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能优化、Phase 18 的单层只读委派与受控并发均已完成并冻结。后续阶段为开发计划。
+Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能优化、Phase 18 的单层只读委派与受控并发均已完成并冻结。Phase 19 已完成多智能体协作机制并冻结。
 
 | 阶段 | 交付目标 | 状态 |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能�
 | 16.4 正式评测 | [运行矩阵与冻结条件](evaluation-live.md) | 已完成[正式 Test 与消融分析](phase16.4.md)，[实测指标](evaluation-highlights.md)单列质量与成本 |
 | 17. Harness Performance Optimization | [BM25F 检索、压缩规划与 36 次真实 Dev 对照](phase17.md) | 已完成并冻结 |
 | 18. Subagent 与并发执行 | [独立运行、委派、取消、计量与 Session](subagents.md) | 已完成并冻结，见[验收记录](phase18.md) |
+| 19. Multi-Agent 协作机制 | [四种编排策略与反馈修订](orchestration.md) | 已完成并冻结，见[验收报告](phase19.md) |
 
 ## 后续安排
 
@@ -52,6 +53,5 @@ Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能�
 
 | 阶段 | 方向 | 状态 |
 | --- | --- | --- |
-| 19 | Multi-Agent 协作机制 | 待开发 |
 | 20 | Agent Service 与 Web 应用 | 待开发 |
 | 21 | 项目交付与技术复盘 | 待开发 |

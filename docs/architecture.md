@@ -1,5 +1,11 @@
 # 架构说明
 
+## Phase 19 的协作边界
+
+[WorkflowRunner](../src/agent_harness/orchestration/runner.py) 在应用层获取一次 `Agent.delegation()` 独占批次。固定步骤或[模型建议](../src/agent_harness/orchestration/dynamic.py)经过预算与授权检查后才提交给同一个 FIFO。每次派发仍由 Phase 18 工厂创建独立 Agent，使用原来的上下文管理、工具检查和模型协议。编排器不发起父推理。
+
+[SharedState](../src/agent_harness/orchestration/state.py) 由编排器单点写入。子实例只能看到序列化输入。编排器通过 SubagentEvent 更新当前批次的任务身份与状态，再按声明顺序从 wait_all 取回结果。普通产物校验来源、完整性与大小，模型决策另验角色、引用、路由和预算。被拒绝的建议留有决策诊断，不会作为交接或反馈发布。退出批次后从 TaskTree 生成最终快照。详见[投影、交接及取消](orchestration.md)和[验收](phase19.md)。
+
 ## Phase 18 的父子运行边界
 
 [Agent.run](../src/agent_harness/agent/agent.py) 按可信策略为每次父运行建立一个 [SubagentManager](../src/agent_harness/subagents/manager.py)。普通工具批次保持串行。委派工具先登记 ID，工具结果提交到原始历史后才排队。工厂从父级有效绑定和只读授权的交集中选择工具，每个子实例使用同一 Runtime 和独立 RunExposure。结束时先停止调度，等待全部子任务退出，将子任务统计合并到独立的 AgentResult.tree，最后发布父 RunEnd。AgentResult.usage 只计算当前实例的主请求和摘要。

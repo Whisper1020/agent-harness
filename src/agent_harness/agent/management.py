@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, PositiveInt
@@ -190,7 +191,9 @@ class Compaction(BaseMessage):
         return result
 
 
-def split_history(messages, protected, target):
+def split_history(
+    messages, protected, target, *, visible_costs=None, allow_empty=False
+):
     validate_tool_history(default_convert_to_llm(messages))
     groups = []
     prior = None
@@ -220,10 +223,21 @@ def split_history(messages, protected, target):
     for group in reversed(groups):
         if size >= target:
             break
+        if visible_costs is None:
+            size += sum(estimate_message(m) for m in default_convert_to_llm(group))
+        else:
+            cost = sum(visible_costs.get(identity(m), 0) for m in group)
+            # The newest completed batch stays intact even above the soft target.
+            if (
+                size
+                and size + cost > target
+                and not any(identity(m) in keep for m in group)
+            ):
+                break
+            size += cost
         keep.update(map(identity, group))
-        size += sum(estimate_message(m) for m in default_convert_to_llm(group))
     older = [m for g in groups for m in g if identity(m) not in keep]
-    if not older:
+    if not older and not allow_empty:
         raise AgentContextError("No older history can be compacted.")
     retained = [m for g in groups for m in g if identity(m) in keep]
     return prior, older, retained
@@ -279,6 +293,8 @@ async def summarize(
     estimator,
     request_scope,
     get_guidance=None,
+    on_budget=None,
+    on_elapsed=None,
 ):
     options = RequestOptions(
         max_tokens=min(
@@ -310,6 +326,8 @@ async def summarize(
         ]
     )
     budget = estimator(ctx, model, options, policy)
+    if on_budget:
+        on_budget(budget.total)
     if budget.remaining is not None and budget.remaining < 0:
         raise AgentContextError("Summary input exceeds model capacity.")
     guidance = await get_guidance() if get_guidance else []
@@ -322,13 +340,20 @@ async def summarize(
         limit = estimator(augmented, model, options, policy)
         if limit.remaining is None or limit.remaining >= 0:
             ctx = augmented
+            if on_budget:
+                on_budget(limit.total)
         else:
             logging.getLogger(__name__).warning(
                 "before_compaction guidance omitted: summary budget exceeded."
             )
     async with asyncio.timeout(policy.summary_timeout):
         with request_scope:
-            response = await client.complete(model, ctx, options)
+            start = perf_counter()
+            try:
+                response = await client.complete(model, ctx, options)
+            finally:
+                if on_elapsed:
+                    on_elapsed(perf_counter() - start)
     text = "\n".join(
         b.text for b in response.content if isinstance(b, TextBlock)
     ).strip()

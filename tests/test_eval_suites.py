@@ -595,9 +595,13 @@ async def test_midtask_requires_preserved_evidence_and_correct_run(
     assert len(items) == 8 and all(t.success for t in items)
     for t in items:
         trace = events(folder, t)
-        compress = [r for r in trace if r["event"] == "compression_end"]
+        # The frozen evaluator assigns main_before only to committed summaries.
+        # A planning skip must be local and must never count as the required cut.
+        decisions = [r for r in trace if r["event"] == "compression_end"]
+        compress = [r for r in decisions if r["after"] is not None]
+        assert all(r["calls"] == 0 for r in decisions if r["after"] is None)
         assert bool(compress) == (t.profile == "compression")
-        assert all(r["main_before"] > 0 for r in compress)
+        assert all(r["main_before"] > 0 and r["calls"] == 1 for r in compress)
         assert t.counts["repeat_effects"] == 0
         if compress:
             assert t.counts["constraint_retained"] == t.counts["fact_retained"] == 1

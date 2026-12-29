@@ -11,6 +11,7 @@ from agent_harness.tools.approval import Approval
 
 from .context import AgentMessage, AgentToolResultMessage
 from .management import ContextUsage
+from .planning import CompactionPlan
 from .state import AgentResult, RunStopReason
 
 
@@ -113,6 +114,9 @@ class CompactionEnd:
     diagnostic: str | None
     model_calls: int
     usage: Usage | None
+    plan: CompactionPlan | None = None
+    returned: bool = False
+    summary_seconds: float | None = None
 
 
 AgentEvent = (

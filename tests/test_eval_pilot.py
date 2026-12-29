@@ -264,7 +264,34 @@ def test_formal_plan_and_fingerprint():
     from evals.formal import TARGET, plan
 
     data = plan()
-    assert data == json.loads(TARGET.read_text("utf8"))
+    frozen = json.loads(TARGET.read_text("utf8"))
+    # Historical Test remains executable only on its exact original source.
+    # Pin both source trees independently and compare every other plan field.
+    assert (
+        frozen["code_sha256"]
+        == bfcl.fingerprint(frozen["files"])
+        == "3eed954ff34d755bebf30ad25b7ae123f45fd3a2dc3d924b4e9bfb8e2add9253"
+    )
+    assert (
+        data["code_sha256"]
+        == bfcl.fingerprint(data["files"])
+        == "1790e281f72548fca2eab8038e77144980bd245b520e165e8a4f8444593e298a"
+    )
+    changed = {
+        k
+        for k in data["files"].keys() | frozen["files"].keys()
+        if data["files"].get(k) != frozen["files"].get(k)
+    }
+    assert changed and all(k.startswith("src/agent_harness/") for k in changed)
+    assert data == {
+        **frozen,
+        "files": data["files"],
+        "code_sha256": data["code_sha256"],
+    }
+    from evals.benchmark import locked
+
+    with pytest.raises(ValueError, match="lock mismatch"):
+        locked("e3", True)
     assert data["live_primary"] == 336 and data["live_extra"] == 108
     assert all(p["config"]["split"] == "test" for p in data["experiments"].values())
     assert len(data["experiments"]["e2_20"]["case_ids"]) == 3

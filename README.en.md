@@ -50,6 +50,8 @@ The frozen study ran 444 GPT-6.2 Sol trials over the Responses API. Of these, 43
 | Cross-session memory | Complete task success went from 3/30 with memory off to 13/30 with automatic memory. Both started empty. |
 | Fault injection | 45/45 passed across 15 controlled scenarios. |
 
+[Phase 17](docs/phase17.md) adds local BM25F retrieval and projection-aware compaction planning. Across 36 live Dev trials, target visibility rose from 45/64 to 50/64 with 100 tools, while total tokens rose 20.6%. At a 15,000-token stress threshold, summary requests fell from 31 to 17 and total tokens fell 20.36% relative to the previous compression policy. Both arms passed 2/8 trials. Phase 16 used full history as its baseline, so the savings cannot be combined.
+
 For an offline example, run `python -X utf8 -m evals run --config examples/eval_demo.json --mock`. See the [frozen study](docs/phase16.4.md) for sample sizes, scoring and limitations. The [BFCL setup](docs/evaluation-suites.md) requires a separate pinned checkout.
 
 [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Third-party materials](THIRD_PARTY.md)

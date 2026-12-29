@@ -28,6 +28,7 @@ auto = true
 output_reserve = 2048
 safety_margin = 1024
 keep_recent_tokens = 2048
+low_watermark_percent = 80
 # 可选。填已配置且允许接收摘要材料的模型别名，默认跟随当前模型
 # summary_model = "official"
 summary_tokens = 512
@@ -39,6 +40,16 @@ max_attempts_per_turn = 2
 - 显式 safety_margin 优先，主动阈值为硬预算减该余量，最低为零。否则优先使用工作窗口乘压缩百分比，且不超过硬预算。两者均未指定时，默认从硬预算扣除其八分之一。近期保留目标默认约为阈值的四分之一。阈值未知或为零时，按当前估算量取四分之一。最后一个工具批次可能大于目标。
 - 估算输入来自经过转换和工具组装的 ModelContext。估算器分别处理 ASCII 词段、空白、非 ASCII 字符、标点和 JSON 封装，计入工具 Schema。时间戳、本地 details 及 API Usage 不进入估算。工具定义比较本地与协议包装后的估算，取较大值。按实际前缀检查 Chat reasoning_content、Messages thinking 和 Responses 可见推理摘要。加密内容、签名和遮蔽项只列数量。工作窗口占用与上次 Run 跨多次请求累计的 Usage 分开显示。空闲预览不重新检索下一轮记忆，运行时估算才含该次注入。
 - 默认启用自动压缩，摘要输出最多 1024 token，并受模型输出额度和窗口八分之一约束。摘要请求超时默认 60 秒，不启用工具和 SDK 重试。可给 Agent 构造函数传入 `estimator(context, model, options, policy)` 返回 ContextUsage。当前没有按历史 API Usage 校准估算。指定 summary_model 前须确认该服务可接收已过滤的可见历史及摘要指导。容量、工具禁用及输出约束按摘要模型检查，切换主模型不会改变指定的摘要别名。
+
+## Phase 17.2 压缩规划
+
+低水位 low_watermark_percent 接受 1–100 的整数，默认 80。沿用 Sol 原有 450,000 主动线和 475,000 硬预算，目标为 360,000。默认值在序列化时省略，兼容原配置指纹。
+
+只在普通主动路径根据可见材料的预计释放量和有效增长决定是否请求。历史太少、无可见材料、增量不足、收益过低、摘要模型容量不足分别记录 no_older_history、no_visible_history、debounce、low_gain、summary_capacity。未达到低水位但确实缩小且符合硬预算的候选仍可采用。硬限、服务端溢出及手动请求保留原检查。单次 Run 的统计区分尝试与真实请求。事件中的 plan 仅含估算、计数、原因和水位，不含消息正文。详见[压缩诊断与对照实验](phase17.md)。
+
+CompactionPlan 根据已过滤的可见投影和工具声明估算可释放量。普通主动压缩要求释放量和旧内容量均达到高水位的 5%（范围 32–4,096）。成功后，新的可压缩历史需达到高水位的 1/8（范围 32–8,192）。上次未采用时，还会校验前次摘要和可见前缀是否相同。手动压缩、输入超出硬预算和服务端溢出恢复不受普通防抖限制。
+
+通过 CompactionEnd.plan.skip 判断本地跳过，model_calls 计请求，returned 表示已返回，after 有值表示已采用。未采用但已发出的请求保留 Usage 和耗时，缺失用量保持未知。E3 使用 15,000 Token 的高水位和 12,000 的目标值，硬预算仍为 475,000。不要把压力试验的触发频率直接用于正常会话。
 
 ## 提示来源与权限
 

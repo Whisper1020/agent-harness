@@ -1,7 +1,15 @@
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, PositiveInt, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    PositiveInt,
+    field_validator,
+    model_serializer,
+)
 
 from agent_harness.core.messages import Message
 from agent_harness.core.tool_types import ToolDefinition, ToolName
@@ -101,6 +109,8 @@ class RequestOptions(BaseModel):
 
 
 class ContextPolicy(BaseModel):
+    low_watermark_percent: Annotated[int, Field(ge=1, le=100)] = 80
+
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     auto: bool = True
     output_reserve: PositiveInt | None = None
@@ -110,3 +120,11 @@ class ContextPolicy(BaseModel):
     summary_model: Identifier | None = None
     summary_tokens: PositiveInt = 1024
     summary_timeout: Annotated[float, Field(gt=0)] = 60
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler):
+        # Keep pre-existing configuration fingerprints for the default policy.
+        data = handler(self)
+        if self.low_watermark_percent == 80:
+            data.pop("low_watermark_percent", None)
+        return data

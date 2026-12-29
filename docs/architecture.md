@@ -1,5 +1,12 @@
 # 架构说明
 
+## Phase 17 的两条请求路径
+
+- 工具注册与激活 → RunExposure → 当前可用的 Deferred 元数据 → SearchIndex → 可靠提交搜索结果 → 下一轮 advance → RequestSnapshot → 原执行器和审批。缓存不跨 Run，索引只返回元数据。
+- 正式请求投影 → ContextUsage → plan_cut 生成 CompactionPlan → 过滤材料复核 → 可选摘要 → 保护指令与容量检查 → 持久化并安装新投影。CompactionEnd 附带无正文的规划诊断。摘要计量继续走原请求作用域。跳过不占用溢出恢复额度。
+
+参见[算法与实验](phase17.md)。Phase 16 正式入口仍强制原源码指纹，当前版本可运行 Dev 和离线核查。
+
 ## 项目定位与当前实现
 
 agent-harness 面向多种 Agent 应用，参考 Pi、Claude Code、Codex 和 Nanobot 的设计思想。已实现统一消息协议、模型交互层、工具执行系统、Agent Runtime 和实例级事件与交互控制。默认测试均可离线完成。

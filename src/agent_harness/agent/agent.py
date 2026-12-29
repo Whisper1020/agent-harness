@@ -60,10 +60,10 @@ from .management import (
     estimate,
     filtered_material,
     identity,
-    split_history,
     summarize,
     verify_instructions,
 )
+from .planning import Attempt, plan_cut, projection_digest, repeated
 from .progress import (
     CompactionEnd,
     CompactionStart,
@@ -126,6 +126,7 @@ class Agent:
         self._history = ActiveHistory([])
         self._estimator = estimator
         self._compaction = None
+        self._last_attempt = None
         self._maintenance = None
         self._history_plan = None
         self._listeners: dict[object, EventListener] = {}
@@ -331,6 +332,7 @@ class Agent:
         checked = self._resolve(checked)
         self._preflight(checked, self._tools, self._state.messages)
         self._config = checked
+        self._last_attempt = None
 
     def set_model(self, model: ModelConfig):
         self._idle()
@@ -363,6 +365,7 @@ class Agent:
         self._preflight(self._config, active, self._state.messages)
         self._tools = active
         self._skills = runtime
+        self._last_attempt = None
 
     @property
     def active_skills(self):
@@ -434,6 +437,7 @@ class Agent:
                 )
             self._preflight(config, active_tools, self._state.messages)
         self._tools = active_tools
+        self._last_attempt = None
 
     def set_system_prompt(self, prompt: str | None):
         self._idle()
@@ -445,6 +449,7 @@ class Agent:
         history = self._state.messages
         has_system = bool(history and isinstance(history[0], SystemMessage))
         delta = self._history.prompt(replacement)
+        self._last_attempt = None
         history[: int(has_system)] = replacement
         promoted = self._history.system_prompt
         if not replacement and promoted is not None:
@@ -521,6 +526,7 @@ class Agent:
         self._state = state
         self._history = ActiveHistory(state.messages, sink)
         self._compaction = None
+        self._last_attempt = None
 
     def active_history(self):
         """Return an isolated snapshot of the original messages on this path."""
@@ -557,6 +563,7 @@ class Agent:
     def _replace_effective_history(self, retained_ids, *, summary=None):
         self._ready()
         self._state.messages[:] = self._selected_history(retained_ids, summary=summary)
+        self._last_attempt = None
 
     def _turn_projection(self, turn):
         plan = self._history_plan(turn)
@@ -568,6 +575,7 @@ class Agent:
         protected.update(ref.message_id for ref in self.active_skills)
         if protected.difference(identity(m) for m in candidate):
             raise AgentContextError("History selection removed a protected message.")
+        self._last_attempt = None
         return candidate
 
     def _context(self, run_messages=None):
@@ -599,6 +607,7 @@ class Agent:
         history[:] = [system] if system is not None else []
         self._history = ActiveHistory(history)
         self._compaction = None
+        self._last_attempt = None
         self._state.last_result = None
 
     def recover_interrupted_run(self, *, acknowledge_uncertain_execution: bool = False):
@@ -743,23 +752,49 @@ class Agent:
         record.compaction_attempts += 1
         emit(CompactionStart(reason, before.total))
         after = None
+        plan = None
+        transcript = []
+        previous = None
+        returned = False
+        elapsed = None
         calls_before = record.summary_calls
         diagnostic = "Cancelled."
         try:
             await _checkpoint()
             required = record.task_instructions
-            protected = {m.id for m in required}
-            protected.update(ref.message_id for ref in self.active_skills)
-            target = policy.keep_recent_tokens or max(
-                1, (before.threshold or before.total) // 4
+            plan, prior, older, kept = plan_cut(
+                context.messages,
+                visible,
+                before,
+                policy,
+                reason,
+                {m.id for m in required},
+                {ref.message_id for ref in self.active_skills},
+                self._last_attempt,
             )
-            # Recent history is optional. Plan one hard-only cut before spending a summary call.
-            if reason == "overflow" or (
-                before.remaining is not None and before.remaining < 0
-            ):
-                target = 0
-            prior, older, kept = split_history(context.messages, protected, target)
+            if plan.skip:
+                diagnostic = plan.skip
+                return visible
             previous, transcript = filtered_material(visible, prior, older)
+            ordinary = (
+                reason == "threshold"
+                and before.remaining is not None
+                and before.remaining >= 0
+            )
+            if ordinary and repeated(
+                self._last_attempt, previous, transcript, before.threshold
+            ):
+                plan = replace(plan, skip="debounce")
+                diagnostic = plan.skip
+                return visible
+
+            def on_budget(tokens):
+                nonlocal plan
+                plan = replace(plan, summary_input=tokens)
+
+            def on_elapsed(seconds):
+                nonlocal elapsed
+                elapsed = seconds
 
             async def guidance():
                 event = BeforeCompaction(reason, before, len(older), instructions)
@@ -781,7 +816,10 @@ class Agent:
                 self._estimate_context,
                 record.request(self._client, summary=True),
                 guidance if self._hooks.has(HookType.BEFORE_COMPACTION) else None,
+                on_budget,
+                on_elapsed,
             )
+            returned = True
             record.usages[-1] = response.usage
             if (
                 response.stop_reason != "stop"
@@ -852,6 +890,29 @@ class Agent:
             if reason == "manual":
                 self._maintenance = None
             calls = record.summary_calls - calls_before
+            if (
+                not calls
+                and reason == "threshold"
+                and before.remaining is not None
+                and before.remaining >= 0
+            ):
+                # A local planning skip must not consume the emergency retry slot.
+                record.turn_attempt_start += 1
+            if calls and transcript:
+                self._last_attempt = Attempt(
+                    len(transcript),
+                    projection_digest(previous, transcript) if after is None else b"",
+                    after is not None,
+                    before.total,
+                    after,
+                )
+            if (
+                plan
+                and not calls
+                and not plan.skip
+                and diagnostic == "Summary input exceeds model capacity."
+            ):
+                plan = replace(plan, skip="summary_capacity")
             emit(
                 CompactionEnd(
                     reason,
@@ -860,6 +921,9 @@ class Agent:
                     diagnostic,
                     calls,
                     record.usages[-1] if calls else None,
+                    plan,
+                    returned,
+                    elapsed if calls else None,
                 )
             )
 

@@ -1,6 +1,6 @@
 # 开发路线图
 
-每个阶段仅实现该阶段所需的最小能力。
+Phase 1–16 已完成基础架构与性能评测。Phase 17 已完成 Harness 性能优化。后续阶段为开发计划。
 
 | 阶段 | 交付目标 | 状态 |
 | --- | --- | --- |
@@ -43,15 +43,15 @@
 | 16.3 Dev 预实验 | 在冻结数据上核对真实请求、成本与执行边界 | 已完成[预实验](phase16.3.md)，网络异常与有效样本分列 |
 | 16.3.1 可靠评测与运行时基线 | 断点恢复、尝试级成本、Minimal / Basic / 增强组配对 | [Dev 对照与验收](phase16.3.1.md) |
 | 16.4 正式评测 | [运行矩阵与冻结条件](evaluation-live.md) | 已完成[正式 Test 与消融分析](phase16.4.md)，[实测指标](evaluation-highlights.md)单列质量与成本 |
+| 17. Harness Performance Optimization | [BM25F 检索、压缩规划与 36 次真实 Dev 对照](phase17.md) | 已完成 |
 
 ## 后续安排
 
-**Phase 16 已完成**。保留正式评测的冻结版本和独立验收归档，后续优化按同一基线复核。
+保留 Phase 16.4 正式基线。Phase 17 的 Dev 实验用于验证工程取舍。
 
 | 阶段 | 方向 | 状态 |
 | --- | --- | --- |
-| 17 | Backend & Web | 尚未开始 |
-| 18 | Harness Performance Optimization | 尚未开始，见[问题与复测目标](phase16.4.md#后续复测目标) |
-| 19 及后续 | Subagent / Multi-Agent 等 | 待规划及开发 |
-
-Harness-Bench 与其他外部 Harness 的横向对照作为可选拓展方向。
+| 18 | Subagent 与并发执行 | 待开发 |
+| 19 | Multi-Agent 协作机制 | 待开发 |
+| 20 | Agent Service 与 Web 应用 | 待开发 |
+| 21 | 项目交付与技术复盘 | 待开发 |

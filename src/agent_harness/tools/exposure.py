@@ -11,7 +11,7 @@ from agent_harness.llm.types import NamedFunction
 
 from .context import ToolContext
 from .registry import ActiveToolSet
-from .search import SEARCH, SearchTool, rank
+from .search import SEARCH, SearchIndex, SearchTool
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +89,8 @@ class RunExposure:
         self.proposal = None
         self.request_count = 0
         self.last_matches = ()
+        self._index = None
+        self._available = ()
         self.search = None
         if isinstance(choice, NamedFunction):
             if choice.name in self.deferred:
@@ -138,10 +140,15 @@ class RunExposure:
 
     async def _search(self, query: str, context: ToolContext, limit=None):
         self.proposal = None
-        candidates = (
-            self.active.metadata(n) for n, t in self.deferred.items() if available(t)
+        # Bindings are frozen for this run. Re-evaluate availability on each search.
+        current = tuple(n for n, t in self.deferred.items() if available(t))
+        if self._index is None or current != self._available:
+            self._index = SearchIndex(self.active.metadata(n) for n in current)
+            self._available = current
+        used = self.loaded | self.pending
+        hits = self._index.rank(
+            query, int(limit or self.policy.search_default_limit), known=used
         )
-        hits = rank(candidates, query, int(limit or self.policy.search_default_limit))
         scheduled = {}
         result = {
             "scheduled_tools": [],
@@ -150,8 +157,8 @@ class RunExposure:
             "not_loaded": [],
             "available_from": "next_turn",
             "matched": len(hits),
+            "status": "matched" if hits else "no_match",
         }
-        used = self.loaded | self.pending
         tokens = sum(used.values())
         for hit in hits:
             name = hit.name
@@ -201,5 +208,7 @@ class RunExposure:
     def clear(self):
         self.pending.clear()
         self.loaded.clear()
+        self._index = None
+        self._available = ()
         self.proposal = None
         self.search = None

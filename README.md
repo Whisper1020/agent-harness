@@ -145,6 +145,10 @@ active_tools = registry.select(["multiply"])
 
 ## Agent 评测
 
+[Phase 17](docs/phase17.md) 引入 BM25F 工具检索和压缩规划。36 次真实 Dev 试验中，100 工具组的目标可见率从 45/64 提高到 50/64，总 Token 增加 20.60%。在 15,000 Token 压力线下，相比旧压缩策略，摘要请求从 31 次降到 17 次，总 Token 减少 20.36%，两组严格成功均为 2/8。
+
+以下为 Phase 16 正式基线，压缩组以完整历史为对照。
+
 独立的 [evals 框架](docs/evaluation.md)使用冻结任务、隔离环境和可恢复的尝试记录。Phase 16 正式执行 444 次 GPT-6.2 Sol / Responses 试验，432 次有效，另有 45 次确定性试验。下表按有效样本计分，Token 变化按同题同次、用量完整的配对计算。
 
 | 实验 | 结果与限制 |

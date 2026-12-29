@@ -1,5 +1,8 @@
 # Phase 16.3–16.4 真实 Dev 与正式 Test 指南
 
+> Phase 17 延用 Dev 配置。下文的 formal verify 和正式 Test 命令仅适用于原始冻结源码。当前工作树请运行 `python -m evals.freeze verify` 及 `python -m pytest -q tests/test_eval_pilot.py::test_formal_plan_and_fingerprint`，分别核对冻结数据和两版源码。正式 Test 的源码锁仍会拒绝当前版本。不要重建既有冻结文件。详见[Phase 17](phase17.md)。
+
+
 [实施与验收](phase16.3.md) · [评分规则](evaluation-suites.md) · [Dev 和 Test 配置](../examples/pilot/) · [正式计划](../datasets/formal-plan.json)
 
 ## 运行边界

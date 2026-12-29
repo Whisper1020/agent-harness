@@ -61,7 +61,8 @@ jobs:
           "BFCL_ROOT=$env:BFCL_ROOT" >> $env:GITHUB_ENV
           python -m evals.freeze verify
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m evals.formal verify
+          # Verify both source fingerprints and all frozen experiment inputs.
+          python -m pytest -q tests/test_eval_pilot.py::test_formal_plan_and_fingerprint
       - name: Run offline regression tests
         run: python -m pytest -q --tb=short
       - name: Run standalone TUI preview tests

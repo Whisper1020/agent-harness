@@ -19,18 +19,26 @@ class CatalogItem:
     exposure: str
     available: bool
     revision: str
+    parameter_names: str = ""
+    parameter_descriptions: str = ""
+    aliases: tuple[str, ...] = ()
 
     @classmethod
     def of(cls, name, tool, source):
+        from .search import schema_terms
+
+        definition = tool.definition
         return cls(
             name,
             tool.original_name or name,
-            tool.definition.description,
+            definition.description,
             source,
             tool.server_name,
             tool.exposure,
             tool.available is None or tool.available(),
             sha256(tool._declaration).hexdigest(),
+            *schema_terms(definition.parameters),
+            tool.search_aliases,
         )
 
 

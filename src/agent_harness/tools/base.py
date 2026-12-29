@@ -105,8 +105,22 @@ class Tool:
     source: str = "sdk"
     original_name: str | None = None
     server_name: str | None = None
+    search_aliases: tuple[str, ...] = ()
+
+    def with_search_aliases(self, *aliases: str):
+        """Set public local search hints without changing the wire schema."""
+        return replace(self, search_aliases=aliases)
 
     def __post_init__(self):
+        if (
+            not isinstance(self.search_aliases, tuple)
+            or len(self.search_aliases) > 8
+            or any(
+                not isinstance(x, str) or not x.strip() or len(x) > 64
+                for x in self.search_aliases
+            )
+        ):
+            raise ToolDefinitionError("Expected up to eight short search aliases.")
         if self.exposure not in ("direct", "deferred", "hidden"):
             raise ToolDefinitionError("Invalid exposure mode.")
 

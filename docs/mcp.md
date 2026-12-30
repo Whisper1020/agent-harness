@@ -39,13 +39,13 @@ web  streamable_http  Disabled  -  0/0 tools
 
 沿用 `--config PATH`、绝对路径 `HARNESS_CONFIG`、`~/.agent-harness/config.toml` 的选择顺序，仅读取选中的一份。SDK 通过构造参数显式传入。不会扫描工作区 .mcp.json 或根据会话、模型输出、服务 instructions 启动程序。配置、脚本、程序目录和解释器都需先审阅。
 
-在现有模型 TOML 中追加以下内容。替换脚本绝对路径。要启动 HTTP 示例，在仓库根目录的另一终端运行 `python examples/mcp_demo/http_server.py`，再启用 web。仅本机测试可使用 http，主机须为 127.0.0.1、localhost 或 [::1]。远程使用 https。
+在现有模型 TOML 中追加以下内容。将 `<TRUSTED_DIR>` 替换为可信脚本所在目录的绝对路径。要启动 HTTP 示例，在仓库根目录的另一终端运行 `python examples/mcp_demo/http_server.py`，再启用 web。仅本机测试可使用 http，主机须为 127.0.0.1、localhost 或 [::1]。远程使用 https。
 
 ```toml
 [mcp_servers.calculator]
 transport = "stdio"
 command = "python"
-args = ["D:/trusted/stdio_server.py"]
+args = ["<TRUSTED_DIR>/stdio_server.py"]
 enabled = true
 required = true
 startup_timeout_sec = 10
@@ -53,7 +53,7 @@ tool_timeout_sec = 60
 enabled_tools = ["multiply", "add", "failure"]
 disabled_tools = ["failure"]
 env = { PYTHONUTF8 = "1" }
-# cwd = "D:/trusted"
+# cwd = "<TRUSTED_DIR>"
 # inherit_env = ["DEMO_SERVER_KEY"]
 
 [mcp_servers.web]

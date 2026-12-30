@@ -51,7 +51,7 @@ search_max_limit = 10
 user_scope = true
 project_scope = true
 busy_timeout_ms = 2000
-# storage_path = 'D:\trusted\memory.db'
+# 可选 storage_path 需指定可信目录下数据库的绝对路径
 ```
 
 将 `enabled` 改为 `true`，把 `agent_harness.config.load_config(path).memory` 作为上例的 `config` 传入。也可直接构造 `MemoryConfig`。不扫描工作区数据库。默认位置为 `~/.agent-harness/memory/memory.db`。首次显式操作才打开或初始化，首次查询也可能建库。禁用、无可用作用域或关闭后调用会得到 `MemoryAccessError`。使用 `with` 或 `close()` 结束实例。

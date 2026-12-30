@@ -202,7 +202,7 @@ Phase 3 和 Phase 4 已用 OpenAI 官方接口分别验证文本生成、手动�
 
 **统计与错误。** AgentResult 保存 run_id、stop_reason、仅本次提交的 new_messages、正常结束时的 final_message、turn_count、model_call_count、tool_call_count、usage、error_message 和 interrupted_batch。工具计数在交给 Executor 时增加，包含其拒绝的调用。已完整接收但因停止原因被拒绝的回复仍计 Usage；每一个 Token 字段单独累计，任一请求的该字段未知则总数未知。没有获得任何有效用量时返回 None。已识别的上下文、模型、协议和工具截止时间错误返回对应结果。意外内部错误及原生取消保存 last_result 后继续向调用者传播。
 
-**中断与恢复。** cancel() 请求取消本次内部任务；取消等待并关闭流，已提交消息保留。模型请求使用 RequestOptions.timeout，单个工具的截止时间使用 tool_timeout。执行器通过 on_handler_start 标记 Handler 启动。参数校验、权限预检和审批等待阶段中断时，当前调用及同批剩余调用均记为 not_executed。Handler 启动后若没有已提交结果，当前调用记为 execution_unknown。普通 Run 与 reset 在待恢复时被拒绝。先核实外部操作状态，再调用 recover_interrupted_run(acknowledge_uncertain_execution=True)；若只有尚未提交执行的调用则无需该确认。恢复时先核对原始消息、调用和已有结果，再原子追加缺失的模型可见错误结果。恢复不会重跑工具、请求模型或改变旧 AgentResult。同步线程仍可能继续，历史恢复只保证消息关联完整。
+**中断与恢复。** cancel() 请求取消本次内部任务；取消等待并关闭流，已提交消息保留。模型请求使用 RequestOptions.timeout，单个工具的截止时间使用 tool_timeout。执行器通过 on_handler_start 标记 Handler 启动。参数校验、权限预检和审批等待阶段中断时，当前调用及同批剩余调用均记为 not_executed。Handler 启动后若没有已提交结果，当前调用记为 execution_unknown。普通 Run 与 reset 在待恢复时被拒绝。先核实外部操作状态，再调用 recover_interrupted_run(acknowledge_uncertain_execution=True)；若只有尚未提交执行的调用则无需该确认。恢复时先核对原始消息、调用和已有结果，校验整批待补结果后，逐条提交模型可见的错误消息。如果提交途中再次退出，重开日志后只补尚缺的部分，见 [恢复期间再次中断的测试](../tests/test_session.py)。恢复不会重跑工具、请求模型或改变旧 AgentResult。同步线程仍可能继续，历史恢复只保证消息关联完整。
 
 ## 事件与交互控制（已实现）
 

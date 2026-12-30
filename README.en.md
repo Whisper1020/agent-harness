@@ -4,64 +4,147 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)](pyproject.toml)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache--2.0-26735D)](LICENSE)
 
-[简体中文](README.md) · [Architecture](docs/architecture.md) · [Evaluation](docs/phase16.4.md)
+[简体中文](README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-A Python 3.12 agent runtime with a terminal UI, tool approvals, persistent sessions and an evaluation framework. The SDK, CLI and Textual UI share the same execution loop. Most detailed documentation is in Chinese.
+**A general-purpose Python Agent Harness for multi-turn tool use, long-running tasks and multi-agent collaboration.** Embed the SDK or use the CLI or Textual TUI. All three share a custom asynchronous loop built independently of LangChain and LangGraph.
 
-![A terminal session checking a synthetic payment batch with MCP and running local tests](docs/assets/order-audit.gif)
+[Demo](#demo) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Offline examples](#offline-examples) · [Performance and evaluation](#performance-and-evaluation) · [Docs](docs/README.md) · [Limitations](#limitations)
 
-The recording uses synthetic orders. Two merchants share an event ID, and one payment was retried. The agent inspects the batch, updates the deduplication logic and runs six tests. An approval script limits the changes to the demo workspace. Waiting time is shortened.
+## Demo
 
-## Try it without an API key
+Two merchants share an event ID. One payment was retried. The agent reads batch `B-1042` via MCP, fixes deduplication to use both merchant and event ID, shows the diff for approval and runs the tests. The other merchant’s payment stays in the batch.
 
-Run these commands from a checkout in a Python 3.12 virtual environment. Installation downloads dependencies. The demo uses a simulated model and executes a local tool.
+[![Order audit in Windows Terminal](docs/assets/order-audit.gif)](docs/assets/order-audit.gif)
+
+The net amount changes from **CNY 310 to 181**. Four of six tests failed before the fix. **All six pass** afterwards.
+
+The recording uses `gpt-6.2-sol`, local MCP and synthetic orders in a temporary project. The rules and task steps were preset. The model generated tool calls and edits. A script entered the task and approved allowlisted actions. Waits are shortened.
+
+[Batch](docs/assets/orders-mcp-call.png) · [Diff](docs/assets/orders-diff.png) · [Tests](docs/assets/orders-result.png) · [Budget](docs/assets/orders-context.png) · [MCP tools](docs/assets/orders-mcp-tools.png) · [Seeded memory](docs/assets/orders-memory.png)
+
+## Features
+
+| Area | How it works |
+| --- | --- |
+| **Agent Runtime** | A streaming-first `asyncio` loop maps Chat Completions, Responses and Anthropic Messages to common messages and events. Tool results feed the next turn. Steering, follow-up and cancellation control active runs. |
+| **Context Engineering** | Per-request token budgets, BM25F multi-field tool discovery and a fixed tool snapshot. High and low watermarks guide compaction. Debouncing limits repeat summaries. |
+| **Reliable Execution** | A byte-indexed JSONL session tree supports lazy reads, branching, forks and recovery. Approval and start records guard side effects. SQLite memory separates user and project scopes. |
+| **Multi-Agent** | Single-level concurrent delegation with isolated contexts and cancellation propagation. Pipeline, Parallel, Supervisor and Handoff use SharedState, CollaborationMessage and Artifact for handovers and feedback. |
+| **Workspace Management** | Children default to read-only. Hosts can enable shared writes via the SDK with scope reservations, file locks and version checks, without Git. Optional Git worktrees produce ChangeSets for host integration, tests and at most one rework round. |
+| **Evaluation Framework** | Independent BFCL V4 subset evaluation, ablations, attempt tracking, retries, traces, failure attribution and report recomputation. |
+
+## Architecture
+
+```mermaid
+flowchart TB
+  E["Evaluation Framework<br/>independent trials"] -.->|SDK driver| A["Python SDK<br/>CLI · Textual TUI"]
+  A -->|run / steer / cancel| R["Agent Runtime<br/>Agent Loop · Message"]
+  R -.->|Event| A
+  R --> C["Context · Tool Discovery<br/>budget &amp; request snapshot"]
+  C -.->|request| M["Model Adapter"]
+  M <-->|stream| P["LLM Provider"]
+  R --> T["ToolExecutor<br/>Permission &amp; validation"]
+  T --> B["Local tools · MCP"]
+  R --> H["Session · JSONL"]
+  H -.->|history| C
+  D["Memory · SQLite"] -.-> C
+  X["Skills · Extensions · Hooks"] -.-> C
+  A -->|optional SDK| W["WorkflowRunner"]
+  W -->|delegation| S["SubagentManager"]
+  R <-->|spawn / child run| S
+  S -->|optional| Q["WorkspaceManager"]
+  Q --> G["Shared directory<br/>or Git Worktree"]
+  W -->|optional| I["IntegrationManager"]
+  G -.->|Git ChangeSet| I
+  classDef ext fill:#e8f4f2,stroke:#24796b,color:#163f39
+  classDef focus fill:#203e68,stroke:#203e68,color:#fff
+  class R focus
+  class W,S,Q,I,G,D,X,E ext
+```
+
+Blue marks the loop in each Agent. Solid arrows show calls or control. Dashed arrows carry events, inputs or results. The SDK can enter the loop directly. Children reuse it in separate instances. Workflows, workspace management and Git are optional. Evaluation drives trials externally.
+
+**What if the process exits during a tool call?** Persistent sessions write a start marker before entering the handler. Recovery flags a missing result as uncertain to avoid automatically repeating a side effect. See [session recovery](docs/session-management.md) and [execution flows](docs/core-execution-flows.md).
+
+## Quick start
+
+### A · No API key
+
+Use a Python 3.12.x virtual environment at the checkout root. Installation may need network access. The offline demo runs a real local tool with a simulated model.
 
 ```sh
 python -m pip install -e .
 python -X utf8 -m examples.tool_discovery_demo.run_demo
 ```
 
-Look for `Result 56088`. The multiplication tool becomes visible after discovery. Its temporary definition expires at the end of the run.
+```text
+Turn 1 ['current_unit', 'search_tools']
+Turn 2 ['current_unit', 'search_tools', 'multiply']
+Turn 3 ['current_unit', 'search_tools', 'multiply']
+Result 56088 · after Run ()
+```
 
-## Connect a model
+The first request omits `multiply`. Search makes it available from turn two. The final `()` shows that no temporary definitions remain. [See the three requests](docs/assets/tool-discovery.svg)
 
-Install the UI with `python -m pip install -e ".[tui]"`. Configure a supported model using the [configuration template](config.example.toml) and [provider examples](examples/providers.toml). Keep credentials outside the repository. Choose a model available to your account. Real requests may incur charges.
+### B · Connect a model
+
+Follow [first-time setup](docs/usage.md#首次配置) to set the provider, protocol, model alias and `api_key_env` in `.agent-harness/config.toml` under your home directory. For example, supply `OPENAI_API_KEY` through the environment for Responses. Keep credentials outside the repository. **Live calls may incur charges.**
+
+The base install includes the CLI. Install only the extras you need for Textual, Anthropic Messages or MCP.
 
 ```sh
+python -m pip install -e ".[tui]"
+python -m pip install -e ".[anthropic]"
+python -m pip install -e ".[mcp]"
+```
+
+Change to the target project and choose one entry point. Both commands explicitly select read-only mode.
+
+```sh
+agent-harness chat --permission-mode read-only
 agent-harness chat --tui --permission-mode read-only
 ```
 
-Start in an isolated project. Review any extensions, MCP servers and permissions before enabling them. See [security guidance](SECURITY.md).
+The default `ask` mode allows reads and prompts for writes and shell commands. While idle, switch [configured models](examples/providers.toml) with `/model alias` after confirming that the new service may receive visible history. Use `/context` for budget details, `/compact` for compaction, `/tree` for history and `/fork` for branching.
 
-- **Protocols** include Chat Completions, Responses and Anthropic Messages, with streaming and tool calls.
-- **Execution** supports per-tool approvals, cancellation, recovery, session branches and forks.
-- **Context** includes budget tracking, history compression, deferred tools and optional SQLite memory.
-- **Evaluation** uses isolated trials, paired comparisons, bounded transport retries and usage records for each attempt.
+## Offline examples
 
-## Read-only delegation
+Run these from the checkout root. All use simulated models and synthetic data without an API key. Tool discovery uses in-memory definitions. The others clean up temporary directories, databases or repositories on exit. Install Git for the full workspace demo.
 
-[Subagents](docs/subagents.md) are opt-in. Delegation is limited to one level. Each child reuses the Agent runtime with its own history and a restricted tool set. The parent can wait or cancel and inspect separate request and token counts. Try `python -X utf8 -m examples.subagents` offline. The [Phase 18 report](docs/phase18.md) separates fixed-delay scheduling measurements from live functional checks.
+| Example and command | Git | Expected outcome |
+| --- | --- | --- |
+| [Tool Discovery](examples/tool_discovery_demo/README.md) · `python -X utf8 -m examples.tool_discovery_demo.run_demo` | No | Turn two loads multiplication. Result `56088`. |
+| [Memory](examples/memory_demo/README.md) · `python -X utf8 -m examples.memory_demo.extraction_demo` | No | Session B receives `HARNESS-7429` extracted from A. Duplicate, deletion and fork checks pass. |
+| [Subagent](docs/subagents.md) · `python -X utf8 -m examples.subagents` | No | Two concurrent read-only tasks return `A17` and `B23` without the full files. |
+| [Multi-Agent](docs/orchestration.md) · `python -X utf8 -m examples.multi_agent` | No | All five cases show `checks=True`. E returns `42` after one feedback round. |
+| [Shared Writable](docs/workspaces.md) · `python -X utf8 -m examples.workspaces --cases A` | No | Two roles update east and west inventory and release their scopes. |
+| [Git Worktree](examples/workspaces.py) · `python -X utf8 -m examples.workspaces` | Yes | Includes A. B integrates isolated commits. C hits a text conflict, reworks once and passes tests. |
 
-The [workflow SDK](docs/orchestration.md) supports ordered pipelines, parallel checks with aggregation, validated supervisor proposals and role handoffs with bounded review loops. Run `python -X utf8 -m examples.multi_agent` without an API key. Add `--cases E --trace` to inspect a simulated review and revision. The [Phase 19 report](docs/phase19.md) includes both unsuccessful and successful live attempts.
+## Performance and evaluation
 
-Subagents remain read-only by default. The opt-in [Workspace SDK](docs/workspaces.md) grants scoped writes in ordinary folders or isolates edits in Git worktrees. The host can test a separate integration branch and request one revision. Run `python -X utf8 -m examples.workspaces --cases A` offline without Git, or omit `--cases A` to include the Git scenarios. Worktrees provide no OS sandbox. See [validation](docs/phase19.5.md).
+These are historical measurements. Each report covers its own version, sample and baseline.
 
-**Phase 19.5 concludes the current feature development cycle.** The [roadmap](docs/roadmap.md) defers Phase 20 (Agent Service & Web Application) as an optional extension. Phase 21 (Final Delivery & Technical Review) is next.
-
-## What the experiments showed
-
-The frozen study ran 444 GPT-6.2 Sol trials over the Responses API. Of these, 432 were valid. A separate set of 45 deterministic trials exercised engineering constraints. Repetitions and derived scenarios share source tasks.
-
-| Study | Observation |
+| Setting | Results and scope |
 | --- | --- |
-| BFCL V4 multi-turn subset | 30 tasks, 33/89 official passes and 28/89 strict passes. These are subset results. |
-| Tool discovery, 100 tools | 64.75% fewer tokens across 43 matched pairs. Strict passes fell from 15/44 to 9/44. Mean latency increased by 4.64 s. |
-| Context compression | 52.31% fewer tokens including summaries across 30 pairs. Mean latency increased by 43.82 s. |
-| Cross-session memory | Complete task success went from 3/30 with memory off to 13/30 with automatic memory. Both started empty. |
-| Fault injection | 45/45 passed across 15 controlled scenarios. |
+| [Long sessions](docs/session-management.md#长会话验收) | 10,002 synthetic messages with only 2 effective messages after compaction. Peak Python allocations on open fell from 127.65 to 6.87 MiB. Process RSS was outside the measurement. |
+| [Discovery](docs/phase17.md) | 500 tools, 30 offline queries. Building the index took 22.12 ms. Median warm query time fell from 7.598 to 0.273 ms (about 27.8×), with Recall@5 at 40.35% in both. In a separate live 100-tool Dev comparison, target visibility rose from 45/64 to 50/64 and strict passes from 3/10 to 4/10. Tokens rose 20.60% and mean end-to-end latency rose 8.86%. |
+| [Compaction](docs/phase17.md#e3-压缩) | Live Dev stress test at a 15,000-token trigger, 4 tasks and 8 trials per arm. Against the prior policy, summaries fell from 31 to 17 (45.16% fewer), repeats from 23 to 9 (60.87% fewer) and total tokens including summaries by 20.36%. Strict passes were 2/8 in both. Gains at normal load remain unknown. |
+| [Formal Test](docs/phase16.4.md) | 432 valid trials out of 444 live trials, plus 45 deterministic fault trials. The selected BFCL V4 multi-turn subset scored 33/89 official and 28/89 strict. At 100 tools, deferred discovery reduced tokens by 64.75% on 43 pairs compared with direct exposure. Strict passes fell from 15/44 to 9/44. Later Dev comparisons use separate baselines. |
 
-[Phase 17](docs/phase17.md) adds local BM25F retrieval and projection-aware compaction planning. Across 36 live Dev trials, target visibility rose from 45/64 to 50/64 with 100 tools, while total tokens rose 20.6%. At a 15,000-token stress threshold, summary requests fell from 31 to 17 and total tokens fell 20.36% relative to the previous compression policy. Both arms passed 2/8 trials. Phase 16 used full history as its baseline, so the savings cannot be combined.
+[Phase 18](docs/phase18.md) used simulated fixed waits to check concurrency. [Phase 19](docs/phase19.md) passed 2/5 live cases initially and retested only the other three successfully after prompt changes. [Phase 19.5](docs/phase19.5.md) used preset decomposition and partial ordering on three synthetic cases. A live model edited files across 7 developer runs with peak concurrency 2, 5 development commits, 1 text conflict and 1 successful rework. The live cases preceded final hardening. The delivery version has offline regression coverage. These samples cannot establish a general success rate.
 
-For an offline example, run `python -X utf8 -m evals run --config examples/eval_demo.json --mock`. See the [frozen study](docs/phase16.4.md) for sample sizes, scoring and limitations. The [BFCL setup](docs/evaluation-suites.md) requires a separate pinned checkout.
+## Documentation
 
-[Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Third-party materials](THIRD_PARTY.md)
+Most detailed guides are in Chinese.
+
+- [Index](docs/README.md) · [SDK and CLI](docs/usage.md) · [Textual](docs/tui.md) · [Protocol coverage](docs/providers.md)
+- [Architecture review](docs/final-architecture-review.md) · [14 execution flows](docs/core-execution-flows.md) · [19 design decisions](docs/design-decisions.md)
+- [Evaluation](docs/evaluation.md) · [Results](docs/evaluation-highlights.md) · [Validation](docs/final-validation.md) · [Roadmap](docs/roadmap.md)
+
+## Limitations
+
+- Official Anthropic, DeepSeek and MiniMax endpoints still lack live verification. Token estimates can drift, summaries can omit details and memory validation is limited.
+- Subagents, MCP and long-term memory default to off. Scheduling is single-process and single-level. There is no real-time global token cap, unrestricted live messaging or automatic restart of interrupted child inference.
+- Locks mainly coordinate managed operations in one process. Shared writes can leave partial changes. Git worktrees provide no OS sandbox. Semantic conflicts need tests and review. Shell and trusted extensions can use the current user's privileges. See [known limitations](docs/known-limitations.md).
+
+Feature development ends at Phase 19.5 and engineering delivery at Phase 21.2. Phase 20 is deferred. Next come technical review (21.4), interview preparation (21.5) and résumé preparation (21.3).

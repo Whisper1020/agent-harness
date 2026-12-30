@@ -1,6 +1,6 @@
 # 开发路线图
 
-Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能优化、Phase 18 的单层只读委派与受控并发均已完成并冻结。Phase 19 已完成多智能体协作机制并冻结。
+Phase 1–19.5 已完成并冻结，当前不再扩展主要功能。Phase 20 暂缓。Phase 21.1 已完成架构审查，Phase 21.2 是当前工程交付的最后一个阶段。下一阶段为 Phase 21.4 技术复盘。
 
 | 阶段 | 交付目标 | 状态 |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能�
 | 17. Harness Performance Optimization | [BM25F 检索、压缩规划与 36 次真实 Dev 对照](phase17.md) | 已完成并冻结 |
 | 18. Subagent 与并发执行 | [独立运行、委派、取消、计量与 Session](subagents.md) | 已完成并冻结，见[验收记录](phase18.md) |
 | 19. Multi-Agent 协作机制 | [四种编排策略与反馈修订](orchestration.md) | 已完成并冻结，见[验收报告](phase19.md) |
-| 19.5. Workspace Management | [受控并行编辑、可选 Git Worktree、集成与一次返工](workspaces.md) | 已完成，见[阶段报告](phase19.5.md) |
+| 19.5. Workspace Management | [受控并行编辑、可选 Git Worktree、集成与一次返工](workspaces.md) | 已完成并冻结，见[阶段报告](phase19.5.md) |
 
 ## 后续安排
 
@@ -55,18 +55,18 @@ Phase 1–16 已完成基础架构与性能评测。Phase 17 的 Harness 性能�
 | 阶段 | 方向 | 状态 |
 | --- | --- | --- |
 | 20 | Agent Service & Web Application（原服务与 Web 应用规划） | 暂缓，未来可选扩展 |
-| 21 | Final Delivery & Technical Review（最终交付与技术复盘） | 下一阶段，无需等待 Phase 20 |
+| 21 | Final Delivery & Technical Review（最终交付与技术复盘） | 工程交付完成，技术复盘待开展 |
 
-### Phase 21 初步计划
+### Phase 21 执行顺序
 
-以下仅为计划，均未启动。
+保留原阶段编号。完成仓库交付、源码复盘和面试准备后再定稿简历。21.4、21.5、21.3 尚未开展。
 
 | 子阶段 | 计划内容 |
 | --- | --- |
-| 21.1 Final Architecture Review & Validation | 回顾整体架构、模块职责和依赖，核查可靠性与安全边界，进行最终功能验收，记录限制与可选扩展。 |
-| 21.2 Repository & Documentation Delivery | 整理 GitHub README、架构图、快速启动、SDK、CLI 和 TUI 示例、功能演示、实测数据与交付资料。 |
-| 21.3 Resume Preparation | 面向 AI Agent 研发实习，提炼技术工作并逐项核对源码、量化证据、实验条件及适用范围。 |
-| 21.4 Technical Review | 复盘运行时与消息、模型协议、工具与 MCP 权限、Session 恢复、上下文与长期记忆、Skills 和 Extensions、评测框架、工具发现和压缩优化、异步委派、多智能体编排及工作区与 Git 集成。 |
-| 21.5 Interview Preparation | 准备项目介绍、设计取舍、关键源码、系统设计题、实验解释与模拟面试。 |
+| 21.1 Final Architecture Review & Validation | 已完成本地[架构审查](final-architecture-review.md)、[执行链路](core-execution-flows.md)、[设计取舍](design-decisions.md)、[限制](known-limitations.md)与[工程验收](final-validation.md)。 |
+| 21.2 Repository & Documentation Delivery | 已完成[双语首页](../README.md)、[文档导航](README.md)、架构图渲染、安装与离线示例核验、工程回归与仓库交付。 |
+| 21.4 Technical Review | 下一阶段，复盘运行时与消息、模型协议、工具与 MCP 权限、Session 恢复、上下文与长期记忆、Skills 和 Extensions、评测框架、工具发现和压缩优化、异步委派、多智能体编排及工作区与 Git 集成。 |
+| 21.5 Interview Preparation | 待开展，准备项目介绍、设计取舍、关键源码、系统设计题、实验解释与模拟面试。 |
+| 21.3 Resume Preparation | 最后开展，面向 AI Agent 研发实习，核实个人贡献、量化证据和适用范围，最后定稿简历项目描述。 |
 
 服务与 Web 应用、分布式或多进程调度、操作系统级沙箱、更大规模的 Harness Benchmark、Skill Evolution、Self-Evolving Agent 和 RSI 仅列为未来可选方向，不纳入本次交付。

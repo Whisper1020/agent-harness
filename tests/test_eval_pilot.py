@@ -272,10 +272,19 @@ def test_formal_plan_and_fingerprint():
         == bfcl.fingerprint(frozen["files"])
         == "3eed954ff34d755bebf30ad25b7ae123f45fd3a2dc3d924b4e9bfb8e2add9253"
     )
+    # Phase 21.1 changes only the workspace batch preflight. Check both trees.
+    phase195 = dict(data["files"])
+    phase195["src/agent_harness/subagents/manager.py"] = (
+        "f8c356e94fa154270c0b6ca0c8c68ad0b47b5d819a595456f00169c8d46822ee"
+    )
+    assert (
+        bfcl.fingerprint(phase195)
+        == "70a7a71d04030245c934ffdb09ddab16a61682ab4a9b195844e8ca561ff55307"
+    )
     # Phase 19 (63eeeaf) remains pinned independently of workspace support.
     phase19 = {
         k: v
-        for k, v in data["files"].items()
+        for k, v in phase195.items()
         if not k.startswith("src/agent_harness/workspaces/")
     }
     phase19.update(
@@ -319,7 +328,7 @@ def test_formal_plan_and_fingerprint():
     assert (
         data["code_sha256"]
         == bfcl.fingerprint(data["files"])
-        == "70a7a71d04030245c934ffdb09ddab16a61682ab4a9b195844e8ca561ff55307"
+        == "db54486d7e71c8f9d2cce59c733371348a120942de219c3e5db2c853bef4a8a9"
     )
     changed = {
         k

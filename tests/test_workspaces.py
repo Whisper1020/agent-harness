@@ -10,6 +10,7 @@ from threading import Event
 
 import pytest
 
+from agent_harness.core.messages import ToolCallBlock
 from agent_harness.orchestration import Supervisor, WorkflowPolicy, WorkflowRunner
 from agent_harness.subagents import SubagentConfig
 from agent_harness.workspaces import (
@@ -330,6 +331,30 @@ async def test_stop_releases_after_exit(tmp_path, action):
             "timeout" if action == "timeout" else "cancelled"
         )
     assert not pool.active and not agent._client.open
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+async def test_malformed_spawn(tmp_path, mixed):
+    async def step(ctx):
+        assert parent(ctx)
+        if not outputs(ctx):
+            bad = ToolCallBlock(
+                id="bad", name="spawn_agent", arguments=None, raw_arguments="{"
+            )
+            if mixed:
+                return batch(bad, spawn("valid", role=DEV, workspace="east"))
+            return batch(bad)
+        return answer()
+
+    agent, pool = setup(tmp_path, step)
+    result = await agent.run("spawn")
+    assert result.stop_reason == "completed" and not agent.requires_recovery
+    replies = outputs(agent._client.contexts[-1])
+    assert replies[0].tool_call_id == "bad" and replies[0].is_error
+    assert len(replies) == 1 + int(mixed)
+    assert not pool.active and not any(
+        lease.view.child_run_id for lease in pool.leases.values()
+    )
 
 
 async def test_model_group_validation(tmp_path):

@@ -184,7 +184,9 @@ class SubagentManager:
         self._held = []
         self._group_error = None
         if any(
-            c.name == "spawn_agent" and c.arguments.get("workspace") is not None
+            c.name == "spawn_agent"
+            and c.arguments is not None
+            and c.arguments.get("workspace") is not None
             for c in calls
         ):
             self._group = tuple(c.id for c in calls if c.name == "spawn_agent")
